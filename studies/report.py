@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+DOCS = (ROOT / "README.md", ROOT / "docs" / "RESEARCH.md")
 
 
 def load(name):
@@ -119,12 +120,172 @@ def calibrate_fn():
     return table(head, rows) + "\n\n" + note
 
 
-SECTIONS = {"gates": gates, "calibration": calibration, "sequential": sequential, "drift": drift,
-            "psi_rule": psi_rule, "concept": concept, "calibrate_fn": calibrate_fn}
+def headline():
+    gate = load("gate_study")["results"]
+    at_margin = {r["holdout_rows"]: r["pass_rate"] for r in gate
+                 if round(r["true_log_loss_rise"], 4) == 0.005}
+    equal = next(r for r in gate if r["holdout_rows"] == 1000 and abs(r["true_log_loss_rise"]) < 1e-4)
+    canary = next(r for r in load("sequential_study")["results"] if round(r["true_log_loss_rise"], 4) == 0.01)
+
+    def wrong(bound):
+        return pct(canary[bound]["abort_rate"] + canary[bound]["promote_rate"])
+
+    real = load("real_data_study")
+    passed = [r for r in real["decisions"] if r["order"] == "real"]
+    control = [r for r in real["decisions"] if r["order"] == "shuffled"]
+    spread = {r["order"]: r["median_day_block_over_iid_se"] for r in real["intervals"]}
+
+    def span(rows):
+        values = [100 * r["passed_then_regressed"] for r in rows]
+        return f"{min(values):.0f}% to {max(values):.0f}%"
+
+    rows = [
+        ["Synthetic", "A candidate exactly at the harm margin gets promoted (1,000 / 5,000 rows)",
+         f"old point-estimate rule {pct(at_margin[1000]['old_point_estimate'])} / "
+         f"{pct(at_margin[5000]['old_point_estimate'])}; interval gate "
+         f"{pct(at_margin[1000]['interval_auc_and_log_loss'])} / "
+         f"{pct(at_margin[5000]['interval_auc_and_log_loss'])}"],
+        ["Synthetic", "The price: an equally good candidate passes on 1,000 rows",
+         f"old rule {pct(equal['pass_rate']['old_point_estimate'])}; interval gate "
+         f"{pct(equal['pass_rate']['interval_auc_and_log_loss'])}"],
+        ["Synthetic", "A borderline canary, watched continuously, gets a (wrong) verdict",
+         f"fixed-sample bound {wrong('fixed_z')}; confidence sequence {wrong('confidence_sequence')}"],
+        ["Real", "A candidate that passed still regresses over the next four weeks",
+         f"{span(passed)} in time order; {span(control)} on shuffled rows"],
+        ["Real", "Standard error treating whole days as independent, against per row",
+         f"{spread['real']:.1f} times larger in time order; {spread['shuffled']:.1f} shuffled"],
+    ]
+    note = ("Real data is one public stream (Electricity, 1996 to 1998), with overlapping replays. "
+            "The last two rows say the gates' intervals are too narrow on data like that.")
+    return table(["Data", "Question", "Result"], rows) + "\n\n" + note
+
+
+def real_gates():
+    d = load("real_data_study")
+    names = {"old_point_estimate": "point estimate (old rule)", "interval_log_loss": "interval, log loss",
+             "day_block_log_loss": "interval, log loss, whole days", "full_gate": "full gate"}
+    rows = [[r["order"], names[r["rule"]], f"{r['passed']} of {r['replays']}",
+             "-" if r["passed_then_regressed"] is None else pct(r["passed_then_regressed"]),
+             "-" if r["blocked_then_fine"] is None else pct(r["blocked_then_fine"])]
+            for r in d["decisions"]]
+    head = ["Row order", "Rule", "Passed", "Passed, then regressed", "Blocked, then fine"]
+    base = {r["order"]: pct(r["share_of_replays_regressed"]) for r in d["intervals"]}
+    note = (f"\"Regressed\" means the candidate's log loss over the following four weeks was worse than "
+            f"the champion's by more than {d['config']['gate']['log_loss_margin']}. Across all replays, "
+            f"whatever the gate said, that happened in {base['real']} (real order) and "
+            f"{base['shuffled']} (shuffled).")
+    return table(head, rows) + "\n\n" + note
+
+
+def real_intervals():
+    d = load("real_data_study")
+    rows = [[r["order"], f"{r['median_day_block_over_iid_se']:.2f}",
+             pct(r["future_above_iid_upper_bound"]), pct(r["future_above_day_block_upper_bound"])]
+            for r in d["intervals"]]
+    head = ["Row order", "Whole-day / per-row standard error (median)",
+            "Next weeks above per-row upper bound", "Above whole-day upper bound"]
+    return table(head, rows)
+
+
+def real_drift():
+    d = load("real_data_study")
+    rows = [[r["signal"], r["detector"], r["first_alarm_window"] or "-",
+             pct(r["share_of_windows_alarming"]), pct(r["shuffled_streams_with_any_alarm"])]
+            for r in d["monitoring"]]
+    settings = d["config"]["drift"]
+    head = ["Signal", "Detector", "First alarm (week)", "Weeks over threshold, real order",
+            "Shuffled streams with any alarm"]
+    note = (f"{d['monitoring'][0]['windows']} weekly windows; thresholds calibrated for a "
+            f"{pct(settings['false_alarm_rate'])} chance of any alarm over all of them; "
+            f"{settings['shuffles']} shuffled streams.")
+    return table(head, rows) + "\n\n" + note
+
+
+def experiment(folder, name):
+    return load(f"experiments/{folder}/{name}")
+
+
+def exp_reference():
+    base, small = load("drift_study"), experiment("small_reference", "drift_small_reference")
+    detectors = list(base["calibrated"][0]["thresholds"])
+    rows = []
+    for label, d in [("10,000", base), ("1,000", small)]:
+        block = d["calibrated"][0]  # 200-row windows
+        rows.append([label, "false alarm (held out)",
+                     *(pct(block["false_alarm_rate_held_out"][n]) for n in detectors)])
+        rows.append([label, "detects mean:0.1",
+                     *(pct(block["scenarios"]["mean:0.1"][n]["detected"]) for n in detectors)])
+        for key, title in [("fixed_reference", "calibrate, fixed reference"),
+                           ("resampled_reference", "calibrate, resampled")]:
+            rows.append([label, title, *(pct(r[key]["false_alarm_rate"]) for r in d["calibrate_function"])])
+    note = ("Window of 200 rows for the first two rows of each block and 500 for `calibrate` "
+            "(100 references each); target false-alarm rate 5%.")
+    return table(["Reference rows", "Measured", *detectors], rows) + "\n\n" + note
+
+
+def exp_charts():
+    d = experiment("chart_parameters", "drift_chart_parameters")
+    charts = [("cusum_k025", "CUSUM 0.25"), ("cusum", "CUSUM 0.5"), ("cusum_k100", "CUSUM 1.0"),
+              ("ewma_w005", "EWMA 0.05"), ("ewma", "EWMA 0.2"), ("ewma_w050", "EWMA 0.5")]
+    rows = []
+    for block in d["calibrated"]:
+        window = f"{block['window_rows']:,}"
+        rows.append([window, "false alarm",
+                     *(pct(block["false_alarm_rate_held_out"][n]) for n, _ in charts)])
+        for scenario in ("mean:0.05", "mean:0.1", "mean:0.25"):
+            cells = block["scenarios"][scenario]
+            rows.append([window, scenario, *(
+                f"{pct(cells[n]['detected'])} / {cells[n]['median_delay_windows']:g}" for n, _ in charts)])
+    note = ("Detection probability / median windows to detect. The number after each chart is the "
+            "CUSUM slack or EWMA weight; 0.5 and 0.2 are the defaults.")
+    return table(["Window rows", "Scenario", *(label for _, label in charts)], rows) + "\n\n" + note
+
+
+def exp_sequential():
+    runs = [("from 500, every 100, to 20,000 (base)", load("sequential_study")),
+            ("from 30, every 10, to 2,000", experiment("early_looks", "sequential_early_looks")),
+            ("base, mixture tuned at 500", experiment("mixture_tuning", "sequential_n_opt_500"))]
+    rows = []
+    for label, d in runs:
+        for r in d["results"]:
+            s = r["confidence_sequence"]
+            med = s["median_labels_to_abort"], s["median_labels_to_promote"]
+            rows.append([label, f"{r['true_log_loss_rise'] + 0.0:+.3f}", pct(s["abort_rate"]),
+                         pct(s["promote_rate"]), *("-" if m is None else f"{m:,.0f}" for m in med)])
+    head = ["Confidence sequence, checked", "True rise", "Aborted", "Promoted", "Median labels to abort",
+            "Median labels to promote"]
+    return table(head, rows) + "\n\nMargin 0.01; 4,000 streams per row."
+
+
+def exp_margin():
+    base = load("gate_study")["results"]
+    tight = experiment("tight_margin", "gate_study")["results"]
+    rows = []
+    for b, t in zip(base, tight, strict=True):
+        rise = round(t["true_log_loss_rise"], 4) + 0.0
+        if rise in (0.0, 0.0025):
+            rows.append([f"{rise:+.4f}", f"{t['holdout_rows']:,}",
+                         pct(b["pass_rate"]["interval_auc_and_log_loss"]),
+                         pct(t["pass_rate"]["interval_auc_and_log_loss"]),
+                         pct(t["pass_rate"]["old_point_estimate"])])
+    head = ["True rise", "Holdout rows", "Interval gate, margin 0.005", "Interval gate, margin 0.002",
+            "Old rule, log-loss margin 0.002"]
+    return table(head, rows)
+
+
+SECTIONS = {
+    "exp_reference": exp_reference, "exp_charts": exp_charts, "exp_sequential": exp_sequential,
+    "exp_margin": exp_margin,
+    "headline": headline, "real_gates": real_gates, "real_intervals": real_intervals,
+    "real_drift": real_drift, "gates": gates, "calibration": calibration, "sequential": sequential,
+    "drift": drift, "psi_rule": psi_rule, "concept": concept, "calibrate_fn": calibrate_fn,
+}
 
 
 def render(text):
     for name, build in SECTIONS.items():
+        if f"<!-- results:{name} -->" not in text:
+            continue
         start, end = f"<!-- results:{name} -->", f"<!-- /results:{name} -->"
         head, rest = text.split(start)
         _, tail = rest.split(end)
@@ -133,14 +294,16 @@ def render(text):
 
 
 def main():
-    readme = ROOT / "README.md"
-    old = readme.read_text()
-    new = render(old)
-    if "--check" in sys.argv:
+    stale = []
+    for path in DOCS:
+        old = path.read_text()
+        new = render(old)
         if new != old:
-            sys.exit("README.md is out of date: run python -m studies.report")
-    else:
-        readme.write_text(new)
+            stale.append(path.name)
+            if "--check" not in sys.argv:
+                path.write_text(new)
+    if "--check" in sys.argv and stale:
+        sys.exit(f"{', '.join(stale)} out of date: run python -m studies.report")
 
 
 if __name__ == "__main__":

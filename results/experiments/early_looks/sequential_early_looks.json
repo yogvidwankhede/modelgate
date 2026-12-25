@@ -1,0 +1,113 @@
+{
+ "data": "synthetic",
+ "environment": {
+  "python": "3.12.15",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "scikit_learn": "1.10.0",
+  "machine": "Darwin arm64"
+ },
+ "config": {
+  "name": "sequential_early_looks",
+  "population": {
+   "rows": 2000000,
+   "seed": 0,
+   "champion_noise": 0.2
+  },
+  "monitoring": {
+   "seed": 2,
+   "streams": 4000,
+   "horizon_labels": 2000,
+   "look_every": 10,
+   "min_labels": 30,
+   "alpha": 0.025,
+   "margin": 0.01,
+   "n_opt": 2000,
+   "targets": [
+    0.0,
+    0.01,
+    0.02,
+    0.04
+   ],
+   "bounds": [
+    "fixed_z",
+    "confidence_sequence"
+   ]
+  }
+ },
+ "max_mc_se": 0.0079,
+ "results": [
+  {
+   "true_log_loss_rise": 0.0,
+   "margin": 0.01,
+   "fixed_z": {
+    "abort_rate": 0.022,
+    "promote_rate": 0.96525,
+    "undecided_rate": 0.01275,
+    "median_labels_to_abort": 40.0,
+    "median_labels_to_promote": 280.0
+   },
+   "confidence_sequence": {
+    "abort_rate": 0.0,
+    "promote_rate": 0.8365,
+    "undecided_rate": 0.1635,
+    "median_labels_to_abort": null,
+    "median_labels_to_promote": 1000.0
+   }
+  },
+  {
+   "true_log_loss_rise": 0.01,
+   "margin": 0.01,
+   "fixed_z": {
+    "abort_rate": 0.1895,
+    "promote_rate": 0.2185,
+    "undecided_rate": 0.592,
+    "median_labels_to_abort": 200.0,
+    "median_labels_to_promote": 140.0
+   },
+   "confidence_sequence": {
+    "abort_rate": 0.00825,
+    "promote_rate": 0.0085,
+    "undecided_rate": 0.98325,
+    "median_labels_to_abort": 840.0,
+    "median_labels_to_promote": 905.0
+   }
+  },
+  {
+   "true_log_loss_rise": 0.02,
+   "margin": 0.01,
+   "fixed_z": {
+    "abort_rate": 0.663,
+    "promote_rate": 0.0695,
+    "undecided_rate": 0.2675,
+    "median_labels_to_abort": 480.0,
+    "median_labels_to_promote": 50.0
+   },
+   "confidence_sequence": {
+    "abort_rate": 0.208,
+    "promote_rate": 0.0005,
+    "undecided_rate": 0.7915,
+    "median_labels_to_abort": 1300.0,
+    "median_labels_to_promote": 630.0
+   }
+  },
+  {
+   "true_log_loss_rise": 0.04,
+   "margin": 0.01,
+   "fixed_z": {
+    "abort_rate": 0.97375,
+    "promote_rate": 0.024,
+    "undecided_rate": 0.00225,
+    "median_labels_to_abort": 270.0,
+    "median_labels_to_promote": 40.0
+   },
+   "confidence_sequence": {
+    "abort_rate": 0.93375,
+    "promote_rate": 0.0,
+    "undecided_rate": 0.06625,
+    "median_labels_to_abort": 910.0,
+    "median_labels_to_promote": null
+   }
+  }
+ ]
+}

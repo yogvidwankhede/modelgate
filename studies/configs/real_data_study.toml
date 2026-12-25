@@ -1,0 +1,29 @@
+# Replay of the public Electricity stream. Real data; see studies/electricity.py.
+name = "real_data_study"
+
+[replay]
+train_rows = 2688     # 8 weeks
+champion_lag = 1344   # the champion was trained 4 weeks before the candidate
+holdout_rows = 1344   # 4 weeks of labels, used by the gate
+future_rows = 1344    # the next 4 weeks, used to see what happened afterwards
+step_rows = 336       # retrain weekly
+shuffles = 5          # same replay on shuffled rows, where order carries no information
+seed = 0
+
+[gate]
+alpha = 0.025
+log_loss_margin = 0.005
+old_auc_margin = 0.002
+bootstrap_resamples = 1000
+
+[drift]
+window_rows = 336
+signals = ["score", "nswdemand"]
+false_alarm_rate = 0.05
+calibration_runs = 200
+shuffles = 40
+
+[quick]
+replay = { step_rows = 8064, shuffles = 1 }
+gate = { bootstrap_resamples = 100 }
+drift = { calibration_runs = 20, shuffles = 2 }

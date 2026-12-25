@@ -1,0 +1,314 @@
+{
+ "data": "synthetic",
+ "environment": {
+  "python": "3.12.15",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "scikit_learn": "1.10.0",
+  "machine": "Darwin arm64"
+ },
+ "config": {
+  "name": "gate_study",
+  "population": {
+   "rows": 2000000,
+   "seed": 0,
+   "champion_noise": 0.2
+  },
+  "sampling": {
+   "seed": 1,
+   "trials": 2000,
+   "targets": [
+    -0.0025,
+    0.0,
+    0.0025,
+    0.005,
+    0.0075,
+    0.01
+   ],
+   "holdout_rows": [
+    1000,
+    5000,
+    20000
+   ]
+  },
+  "gate": {
+   "alpha": 0.025,
+   "log_loss_margin": 0.002,
+   "auc_margin": 0.002,
+   "old_auc_margin": 0.002,
+   "ece_margin": 0.01
+  },
+  "calibration": {
+   "trials": 400,
+   "resamples": 200,
+   "stretches": [
+    1.0,
+    1.1,
+    1.2,
+    1.35
+   ],
+   "holdout_rows": [
+    5000,
+    20000
+   ]
+  }
+ },
+ "results": [
+  {
+   "true_log_loss_rise": -0.0025,
+   "true_auc_drop": -0.00214,
+   "holdout_rows": 1000,
+   "pass_rate": {
+    "old_point_estimate": 0.909,
+    "interval_log_loss": 0.316,
+    "interval_auc_and_log_loss": 0.288
+   },
+   "max_mc_se": 0.0112
+  },
+  {
+   "true_log_loss_rise": -0.0025,
+   "true_auc_drop": -0.00214,
+   "holdout_rows": 5000,
+   "pass_rate": {
+    "old_point_estimate": 0.9995,
+    "interval_log_loss": 0.908,
+    "interval_auc_and_log_loss": 0.899
+   },
+   "max_mc_se": 0.0112
+  },
+  {
+   "true_log_loss_rise": -0.0025,
+   "true_auc_drop": -0.00214,
+   "holdout_rows": 20000,
+   "pass_rate": {
+    "old_point_estimate": 1.0,
+    "interval_log_loss": 1.0,
+    "interval_auc_and_log_loss": 1.0
+   },
+   "max_mc_se": 0.0112
+  },
+  {
+   "true_log_loss_rise": -0.0,
+   "true_auc_drop": -2e-05,
+   "holdout_rows": 1000,
+   "pass_rate": {
+    "old_point_estimate": 0.6665,
+    "interval_log_loss": 0.071,
+    "interval_auc_and_log_loss": 0.053
+   },
+   "max_mc_se": 0.0112
+  },
+  {
+   "true_log_loss_rise": -0.0,
+   "true_auc_drop": -2e-05,
+   "holdout_rows": 5000,
+   "pass_rate": {
+    "old_point_estimate": 0.871,
+    "interval_log_loss": 0.218,
+    "interval_auc_and_log_loss": 0.2055
+   },
+   "max_mc_se": 0.0112
+  },
+  {
+   "true_log_loss_rise": -0.0,
+   "true_auc_drop": -2e-05,
+   "holdout_rows": 20000,
+   "pass_rate": {
+    "old_point_estimate": 0.993,
+    "interval_log_loss": 0.663,
+    "interval_auc_and_log_loss": 0.6585
+   },
+   "max_mc_se": 0.0112
+  },
+  {
+   "true_log_loss_rise": 0.0025,
+   "true_auc_drop": 0.00207,
+   "holdout_rows": 1000,
+   "pass_rate": {
+    "old_point_estimate": 0.433,
+    "interval_log_loss": 0.018,
+    "interval_auc_and_log_loss": 0.0145
+   },
+   "max_mc_se": 0.0112
+  },
+  {
+   "true_log_loss_rise": 0.0025,
+   "true_auc_drop": 0.00207,
+   "holdout_rows": 5000,
+   "pass_rate": {
+    "old_point_estimate": 0.3775,
+    "interval_log_loss": 0.01,
+    "interval_auc_and_log_loss": 0.008
+   },
+   "max_mc_se": 0.0112
+  },
+  {
+   "true_log_loss_rise": 0.0025,
+   "true_auc_drop": 0.00207,
+   "holdout_rows": 20000,
+   "pass_rate": {
+    "old_point_estimate": 0.3005,
+    "interval_log_loss": 0.0075,
+    "interval_auc_and_log_loss": 0.007
+   },
+   "max_mc_se": 0.0112
+  },
+  {
+   "true_log_loss_rise": 0.005,
+   "true_auc_drop": 0.00413,
+   "holdout_rows": 1000,
+   "pass_rate": {
+    "old_point_estimate": 0.2555,
+    "interval_log_loss": 0.0035,
+    "interval_auc_and_log_loss": 0.003
+   },
+   "max_mc_se": 0.0112
+  },
+  {
+   "true_log_loss_rise": 0.005,
+   "true_auc_drop": 0.00413,
+   "holdout_rows": 5000,
+   "pass_rate": {
+    "old_point_estimate": 0.085,
+    "interval_log_loss": 0.0,
+    "interval_auc_and_log_loss": 0.0
+   },
+   "max_mc_se": 0.0112
+  },
+  {
+   "true_log_loss_rise": 0.005,
+   "true_auc_drop": 0.00413,
+   "holdout_rows": 20000,
+   "pass_rate": {
+    "old_point_estimate": 0.003,
+    "interval_log_loss": 0.0,
+    "interval_auc_and_log_loss": 0.0
+   },
+   "max_mc_se": 0.0112
+  },
+  {
+   "true_log_loss_rise": 0.0075,
+   "true_auc_drop": 0.00614,
+   "holdout_rows": 1000,
+   "pass_rate": {
+    "old_point_estimate": 0.13,
+    "interval_log_loss": 0.001,
+    "interval_auc_and_log_loss": 0.001
+   },
+   "max_mc_se": 0.0112
+  },
+  {
+   "true_log_loss_rise": 0.0075,
+   "true_auc_drop": 0.00614,
+   "holdout_rows": 5000,
+   "pass_rate": {
+    "old_point_estimate": 0.0145,
+    "interval_log_loss": 0.0,
+    "interval_auc_and_log_loss": 0.0
+   },
+   "max_mc_se": 0.0112
+  },
+  {
+   "true_log_loss_rise": 0.0075,
+   "true_auc_drop": 0.00614,
+   "holdout_rows": 20000,
+   "pass_rate": {
+    "old_point_estimate": 0.0,
+    "interval_log_loss": 0.0,
+    "interval_auc_and_log_loss": 0.0
+   },
+   "max_mc_se": 0.0112
+  },
+  {
+   "true_log_loss_rise": 0.01,
+   "true_auc_drop": 0.00813,
+   "holdout_rows": 1000,
+   "pass_rate": {
+    "old_point_estimate": 0.0665,
+    "interval_log_loss": 0.0,
+    "interval_auc_and_log_loss": 0.0
+   },
+   "max_mc_se": 0.0112
+  },
+  {
+   "true_log_loss_rise": 0.01,
+   "true_auc_drop": 0.00813,
+   "holdout_rows": 5000,
+   "pass_rate": {
+    "old_point_estimate": 0.0035,
+    "interval_log_loss": 0.0,
+    "interval_auc_and_log_loss": 0.0
+   },
+   "max_mc_se": 0.0112
+  },
+  {
+   "true_log_loss_rise": 0.01,
+   "true_auc_drop": 0.00813,
+   "holdout_rows": 20000,
+   "pass_rate": {
+    "old_point_estimate": 0.0,
+    "interval_log_loss": 0.0,
+    "interval_auc_and_log_loss": 0.0
+   },
+   "max_mc_se": 0.0112
+  }
+ ],
+ "calibration": [
+  {
+   "logit_stretch": 1.0,
+   "true_ece_rise": 0.0,
+   "holdout_rows": 5000,
+   "pass_rate": 1.0,
+   "max_mc_se": 0.025
+  },
+  {
+   "logit_stretch": 1.0,
+   "true_ece_rise": 0.0,
+   "holdout_rows": 20000,
+   "pass_rate": 1.0,
+   "max_mc_se": 0.025
+  },
+  {
+   "logit_stretch": 1.1,
+   "true_ece_rise": 0.01456,
+   "holdout_rows": 5000,
+   "pass_rate": 0.1625,
+   "max_mc_se": 0.025
+  },
+  {
+   "logit_stretch": 1.1,
+   "true_ece_rise": 0.01456,
+   "holdout_rows": 20000,
+   "pass_rate": 0.0125,
+   "max_mc_se": 0.025
+  },
+  {
+   "logit_stretch": 1.2,
+   "true_ece_rise": 0.02785,
+   "holdout_rows": 5000,
+   "pass_rate": 0.0,
+   "max_mc_se": 0.025
+  },
+  {
+   "logit_stretch": 1.2,
+   "true_ece_rise": 0.02785,
+   "holdout_rows": 20000,
+   "pass_rate": 0.0,
+   "max_mc_se": 0.025
+  },
+  {
+   "logit_stretch": 1.35,
+   "true_ece_rise": 0.04569,
+   "holdout_rows": 5000,
+   "pass_rate": 0.0,
+   "max_mc_se": 0.025
+  },
+  {
+   "logit_stretch": 1.35,
+   "true_ece_rise": 0.04569,
+   "holdout_rows": 20000,
+   "pass_rate": 0.0,
+   "max_mc_se": 0.025
+  }
+ ]
+}

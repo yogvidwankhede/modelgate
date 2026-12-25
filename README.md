@@ -2,19 +2,44 @@
 
 [![ci](https://github.com/yogvidwankhede/modelgate/actions/workflows/ci.yml/badge.svg)](https://github.com/yogvidwankhede/modelgate/actions/workflows/ci.yml)
 
-A small model registry and release controller for binary classifiers that treats "is the new
-model safe to ship?" as a statistics question.
+A model registry and release controller for binary classifiers that treats "is the new model
+safe to ship?" as a statistics question: confidence-bound promotion gates, shadow and canary
+rollout over HTTP, a concurrency-safe SQLite registry with a hash-chained audit log, and six drift
+detectors with measured error rates.
 
-- **Promotion gates** with paired confidence bounds on AUC (DeLong), log loss, calibration and
-  per-slice harm. A holdout too small to decide blocks the release.
-- **Shadow and canary rollout** over HTTP, guarded by a confidence sequence that can be checked
-  after every label.
-- **Concurrency-safe registry** on SQLite: content-addressed JSON artifacts, compare-and-swap
-  promotion, guarded rollback, hash-chained audit log.
-- **Six drift detectors** with measured false-alarm rates and detection delays.
+A study project, not run in production, built from established methods.
 
-It is a study project. It has not run in production, its methods are established ones, and every
-number below comes from seeded simulations on **synthetic data**.
+## Results in 30 seconds
+<!-- results:headline -->
+| Data | Question | Result |
+|---|---|---|
+| Synthetic | A candidate exactly at the harm margin gets promoted (1,000 / 5,000 rows) | old point-estimate rule 31.0% / 13.1%; interval gate 1.9% / 2.1% |
+| Synthetic | The price: an equally good candidate passes on 1,000 rows | old rule 71.8%; interval gate 23.8% |
+| Synthetic | A borderline canary, watched continuously, gets a (wrong) verdict | fixed-sample bound 36.8%; confidence sequence 2.8% |
+| Real | A candidate that passed still regresses over the next four weeks | 14% to 17% in time order; 0% to 4% on shuffled rows |
+| Real | Standard error treating whole days as independent, against per row | 3.4 times larger in time order; 1.0 shuffled |
+
+Real data is one public stream (Electricity, 1996 to 1998), with overlapping replays. The last two rows say the gates' intervals are too narrow on data like that.
+<!-- /results:headline -->
+
+![Pass rate of the old point-estimate rule and the interval gate against the candidate's true degradation](docs/gates.svg)
+
+## Architecture
+```mermaid
+flowchart LR
+    op([Operator]) --> cli[CLI]
+    op --> api[HTTP service]
+    client([Client]) -->|predict, feedback| api
+    cli --> router[Rollout router<br/>shadow and canary]
+    api --> router
+    router -->|paired loss per label| guard[Confidence sequence<br/>abort or allow]
+    cli --> registry[Registry<br/>compare-and-swap]
+    router --> registry
+    registry --> gates[Promotion gates<br/>AUC, log loss, ECE, slices]
+    registry --> db[(SQLite WAL<br/>versions, audit chain)]
+    registry --> blobs[(Content-addressed<br/>JSON artifacts)]
+```
+Drift detectors are a separate library; the service does not call them.
 
 ## Quickstart
     python -m venv .venv && . .venv/bin/activate
@@ -197,12 +222,89 @@ Resampling the reference brings the rates much closer to the target, though CUSU
 about twice as often as asked. Treat a calibrated threshold as approximate, and check a chart's alarm rate on your
 own stable history.
 
+## On a real stream
+The simulations assume independent rows from a fixed distribution. The public
+[Electricity](https://www.openml.org/d/151) stream (45,312 half-hours of the New South Wales
+market, 1996 to 1998) has neither: the label matches the previous row's 85% of the time. A
+logistic model is retrained every week, gated against a champion trained four weeks earlier on
+the next four weeks of labels, and then checked on the four weeks after that. The same replay on
+shuffled rows is the control.
+
+**Did the gates' decisions hold up?**
+
+<!-- results:real_gates -->
+| Row order | Rule | Passed | Passed, then regressed | Blocked, then fine |
+|---|---|---|---|---|
+| real | point estimate (old rule) | 64 of 115 | 17.2% | 54.9% |
+| real | interval, log loss | 63 of 115 | 14.3% | 51.9% |
+| real | interval, log loss, whole days | 45 of 115 | 15.6% | 61.4% |
+| real | full gate | 31 of 115 | 16.1% | 65.5% |
+| shuffled | point estimate (old rule) | 462 of 575 | 3.9% | 89.4% |
+| shuffled | interval, log loss | 367 of 575 | 2.7% | 90.4% |
+| shuffled | interval, log loss, whole days | 367 of 575 | 3.0% | 90.9% |
+| shuffled | full gate | 58 of 575 | 0.0% | 94.2% |
+
+"Regressed" means the candidate's log loss over the following four weeks was worse than the champion's by more than 0.005. Across all replays, whatever the gate said, that happened in 29.6% (real order) and 5.2% (shuffled).
+<!-- /results:real_gates -->
+
+In time order, a candidate that passed still went on to regress about one time in six or seven,
+whichever rule passed it. That is less often than across all replays, but far more often than on
+shuffled rows. The rules cannot be ranked from this: each rate rests on a few dozen passes, and
+weekly replays overlap.
+
+**Why the intervals fall short.**
+
+<!-- results:real_intervals -->
+| Row order | Whole-day / per-row standard error (median) | Next weeks above per-row upper bound | Above whole-day upper bound |
+|---|---|---|---|
+| real | 3.43 | 40.9% | 23.5% |
+| shuffled | 0.99 | 10.4% | 11.3% |
+<!-- /results:real_intervals -->
+
+Treating whole days as the independent unit gives a standard error several times the per-row
+one, and on shuffled rows the two agree, so the per-row interval is much too narrow on this
+stream. Both estimates are noisy, so even exchangeable data would put the next weeks above the
+bound about 8% of the time, not 2.5%. In time order they stay above it far more often than that
+even with whole-day errors: days are not independent either, or the process changes, and this
+study does not separate the two.
+
+**Drift detectors on the same stream.** A model and the thresholds are fitted on the first
+eight weeks and then left alone.
+
+<!-- results:real_drift -->
+| Signal | Detector | First alarm (week) | Weeks over threshold, real order | Shuffled streams with any alarm |
+|---|---|---|---|---|
+| score | psi | 1 | 100.0% | 10.0% |
+| score | ks | 2 | 99.2% | 5.0% |
+| score | wasserstein | 2 | 92.1% | 2.5% |
+| score | mean_shift | 4 | 74.6% | 5.0% |
+| score | cusum | 5 | 96.8% | 12.5% |
+| score | ewma | 4 | 94.4% | 10.0% |
+| nswdemand | psi | 1 | 91.3% | 5.0% |
+| nswdemand | ks | 1 | 88.9% | 10.0% |
+| nswdemand | wasserstein | 1 | 77.0% | 5.0% |
+| nswdemand | mean_shift | 1 | 73.8% | 5.0% |
+| nswdemand | cusum | 3 | 97.6% | 12.5% |
+| nswdemand | ewma | 2 | 92.9% | 10.0% |
+
+126 weekly windows; thresholds calibrated for a 5.0% chance of any alarm over all of them; 40 shuffled streams.
+<!-- /results:real_drift -->
+
+In time order every detector alarms within weeks and stays over threshold most of the time,
+while on shuffled rows only 2.5% to 12.5% of streams raise any alarm (target 5%, noisy at 40
+streams). The alarms correctly say that later weeks differ from
+the first eight. They do not say when the model got worse, so on data like this an alarm alone
+is not a reason to act.
+
 ## Reproduce
     ./reproduce.sh               # environment, tests, then every committed result (tens of minutes)
-    ./reproduce.sh sequential    # or one of: gate, sequential, drift, demo
+    ./reproduce.sh sequential    # or one of: gate, sequential, drift, real_data, demo
 
+`python -m studies.figure` redraws the figure.
 Seeds and sizes are in [studies/configs](studies/configs), per-trial outcomes in `results/raw/`,
-and the versions used in `requirements-lock.txt`. To regenerate the committed files instead of
+and the versions used in `requirements-lock.txt`. The
+real-data study downloads the Electricity file (about 3 MB, listed by OpenML as "Public") into
+`data/`, checks its hash and never commits it. To regenerate the committed files instead of
 comparing against them, run `python -m studies.gate_study` (likewise `sequential_study` and
 `drift_study --workers 6`) and then `python -m studies.report`.
 
@@ -211,12 +313,16 @@ follow from `results/*.json` and those from the raw files, and smoke-tests the s
 the studies only in `--quick` mode; the full comparison is the manual `reproduce` workflow.
 
 ## Carry the research on
-[docs/RESEARCH.md](docs/RESEARCH.md) lists open questions, experiments that are ready to run and
-have not been, and where to plug in a new detector, decision rule or sequential bound.
+[docs/RESEARCH.md](docs/RESEARCH.md) has the results of five follow-up experiments (small
+reference samples, chart settings, earlier looks, mixture tuning, a tighter margin), the open
+questions, and where to plug in a new detector, decision rule or sequential bound. The
+experiments are committed with their raw trials; `./reproduce.sh` does not re-run them.
 
 ## Limits
-- Synthetic data only. Real data has correlated rows, seasonality, delayed and biased labels.
-- Rows are assumed independent; repeated users would make every interval too narrow.
+- One real dataset, old and normalised; everything else is synthetic. Delayed and biased labels
+  are not studied.
+- The gates assume independent rows. Where rows move together their intervals are too narrow, as
+  the real stream shows; the whole-day errors there are measured but are not an option in the gate.
 - Testing many candidates on one holdout inflates false passes. Nothing here corrects for that.
 - The online guard assumes labels do not depend on which model served.
 - The sequential guarantee is asymptotic.

@@ -1,7 +1,7 @@
 """Re-run every committed study and the demo, and compare with the committed results.
 
     python -m studies.reproduce                 everything (tens of minutes)
-    python -m studies.reproduce sequential      one of: gate, sequential, drift, demo
+    python -m studies.reproduce sequential      one of: gate, sequential, drift, real_data, demo
 
 Numbers should match exactly on the platform recorded in each results file. Elsewhere,
 floating-point differences can move a borderline trial; differences are listed, not hidden.
@@ -14,9 +14,10 @@ import sys
 import tempfile
 from pathlib import Path
 
+from studies import electricity
 from studies.common import RESULTS, ROOT
 
-STUDIES = ("gate", "sequential", "drift", "demo")
+STUDIES = ("gate", "sequential", "drift", "real_data", "demo")
 
 
 def differences(a, b, path="", tolerance=1e-9):
@@ -45,6 +46,8 @@ def main():
             if study == "demo":
                 name, command = "release_cycle", ["modelgate.demo", "--out", f"{tmp}/release_cycle.json"]
             else:
+                if study == "real_data":
+                    electricity.fetch()  # public dataset, about 3 MB, checked against its hash
                 name, command = f"{study}_study", [f"studies.{study}_study", "--out", tmp]
             subprocess.run([sys.executable, "-m", *command], check=True, cwd=ROOT, env=env,
                            stdout=subprocess.DEVNULL)
