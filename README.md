@@ -1,18 +1,219 @@
 # modelgate
 
-A small model registry: content-addressed artifacts, promotion gates on AUC and log loss,
-rollback with history, integrity checks on load, and drift detection (population stability index).
+[![ci](https://github.com/yogvidwankhede/modelgate/actions/workflows/ci.yml/badge.svg)](https://github.com/yogvidwankhede/modelgate/actions/workflows/ci.yml)
 
-    pip install -r requirements.txt
+A small model registry and release controller for binary classifiers that treats "is the new
+model safe to ship?" as a statistics question.
+
+- **Promotion gates** with paired confidence bounds on AUC (DeLong), log loss, calibration and
+  per-slice harm. A holdout too small to decide blocks the release.
+- **Shadow and canary rollout** over HTTP, guarded by a confidence sequence that can be checked
+  after every label.
+- **Concurrency-safe registry** on SQLite: content-addressed JSON artifacts, compare-and-swap
+  promotion, guarded rollback, hash-chained audit log.
+- **Six drift detectors** with measured false-alarm rates and detection delays.
+
+It is a study project. It has not run in production, its methods are established ones, and every
+number below comes from seeded simulations on **synthetic data**.
+
+## Quickstart
+    python -m venv .venv && . .venv/bin/activate
+    pip install -e ".[dev]"
     python -m modelgate.demo
+    pytest
 
-The demo runs one release cycle on synthetic data: two promotions, one model blocked
-(AUC 0.60 against 0.82 in production), input drift rising from stable to major, a retraining
-request, and an operator rollback. Its log is in [results/release_cycle.json](results/release_cycle.json).
+The demo ([log](results/release_cycle.json)) promotes two models, then:
+1. blocks a candidate whose AUC, log loss and calibration all pass, because log loss rose by
+   about 0.06 in the segment holding 20% of rows;
+2. shadows a candidate that passed offline but receives a mis-signed feature live, and the guard
+   aborts it after 500 labels;
+3. retries with the pipeline fixed, canaries at 10% and promotes;
+4. raises drift alarms, rolls back and verifies the audit chain.
 
-## Design choices
-Drift asks for retraining rather than rolling back, because moved inputs do not show that an
-older model would do better.
+Serving and operating it: [runbook](docs/RUNBOOK.md). How and why it works:
+[design](docs/DESIGN.md).
+
+## Measured behaviour
+
+### Do the gates stop worse models?
+The earlier version of this project compared point estimates (AUC drop at most 0.002, log loss
+rise at most 0.005). Here each candidate's true degradation is known, so a "pass" can be judged.
+
+<!-- results:gates -->
+| True log-loss rise | Holdout rows | Point estimate (old rule) | Interval, log loss | Interval, log loss + AUC |
+|---|---|---|---|---|
+| -0.0025 | 1,000 | 92.8% | 68.5% | 66.6% |
+| -0.0025 | 5,000 | 100.0% | 100.0% | 100.0% |
+| -0.0025 | 20,000 | 100.0% | 100.0% | 100.0% |
+| +0.0000 | 1,000 | 71.8% | 25.4% | 23.8% |
+| +0.0000 | 5,000 | 91.5% | 83.4% | 83.2% |
+| +0.0000 | 20,000 | 99.9% | 100.0% | 100.0% |
+| +0.0025 | 1,000 | 49.3% | 8.4% | 7.4% |
+| +0.0025 | 5,000 | 47.1% | 23.7% | 23.5% |
+| +0.0025 | 20,000 | 45.9% | 72.0% | 72.0% |
+| +0.0050 | 1,000 | 31.0% | 2.2% | 1.9% |
+| +0.0050 | 5,000 | 13.1% | 2.2% | 2.1% |
+| +0.0050 | 20,000 | 1.1% | 2.1% | 2.1% |
+| +0.0075 | 1,000 | 17.8% | 0.7% | 0.5% |
+| +0.0075 | 5,000 | 3.2% | 0.2% | 0.2% |
+| +0.0075 | 20,000 | 0.1% | 0.1% | 0.1% |
+| +0.0100 | 1,000 | 9.5% | 0.1% | 0.1% |
+| +0.0100 | 5,000 | 0.5% | 0.0% | 0.0% |
+| +0.0100 | 20,000 | 0.0% | 0.0% | 0.0% |
+
+Share of 2,000 sampled holdouts that passed. Margin 0.005; Monte Carlo standard error at most 1.1%.
+<!-- /results:gates -->
+
+At a true rise equal to the margin (+0.0050), where passing is the wrong call, the point-estimate
+rule passes 31% of the time on 1,000 rows and 13% on 5,000, against about 2% for the interval
+gate, which is designed for 2.5%. The price is power: on 1,000 rows the interval gate rejects
+about three in four candidates that are exactly as good as the champion. Size the holdout for the
+margin.
+
+Calibration check alone, for candidates that rank identically to the champion (stretch 1.0 is the
+champion itself, so it passes by construction):
+
+<!-- results:calibration -->
+| Logit stretch | True ECE rise | Holdout rows | Passed |
+|---|---|---|---|
+| 1.0 | +0.0000 | 5,000 | 100.0% |
+| 1.0 | +0.0000 | 20,000 | 100.0% |
+| 1.1 | +0.0146 | 5,000 | 16.2% |
+| 1.1 | +0.0146 | 20,000 | 1.2% |
+| 1.2 | +0.0278 | 5,000 | 0.0% |
+| 1.2 | +0.0278 | 20,000 | 0.0% |
+| 1.35 | +0.0457 | 5,000 | 0.0% |
+| 1.35 | +0.0457 | 20,000 | 0.0% |
+
+400 holdouts per row; margin 0.01; Monte Carlo standard error at most 2.5%.
+<!-- /results:calibration -->
+
+### Is it safe to watch a canary continuously?
+
+<!-- results:sequential -->
+| True rise | Bound | Aborted | Promoted | Undecided | Median labels to abort | Median labels to promote |
+|---|---|---|---|---|---|---|
+| +0.000 | fixed-sample z | 0.0% | 100.0% | 0.0% | - | 600 |
+| +0.000 | confidence sequence | 0.0% | 100.0% | 0.0% | - | 1,200 |
+| +0.010 | fixed-sample z | 18.4% | 18.4% | 63.2% | 2,100 | 2,200 |
+| +0.010 | confidence sequence | 1.4% | 1.5% | 97.2% | 1,900 | 4,200 |
+| +0.020 | fixed-sample z | 99.8% | 0.2% | 0.0% | 1,500 | 550 |
+| +0.020 | confidence sequence | 99.9% | 0.0% | 0.1% | 4,300 | 600 |
+| +0.040 | fixed-sample z | 100.0% | 0.0% | 0.0% | 500 | - |
+| +0.040 | confidence sequence | 100.0% | 0.0% | 0.0% | 1,000 | - |
+
+4,000 streams of up to 20,000 labels, checked every 100 from 500. Margin 0.01. Monte Carlo standard error at most 0.8%.
+<!-- /results:sequential -->
+
+The row with a true rise equal to the margin is the one that tests error rates: every abort or
+promotion there is a wrong call. The fixed-sample bound, checked repeatedly, is wrong several
+times more often than intended. The confidence sequence pays for that with more labels before
+deciding.
+
+### Drift detectors
+Thresholds are set so each detector has a 5% chance of any alarm over 100 stable windows, then
+evaluated on fresh streams. `mean:0.1` shifts the mean by 0.1 standard deviations, `scale` widens
+the spread, `ramp` shifts gradually over 50 windows, `bimodal` changes shape while keeping mean
+and variance.
+
+<!-- results:drift -->
+Window of 200 rows:
+
+| Scenario | psi | ks | wasserstein | mean_shift | cusum | ewma |
+|---|---|---|---|---|---|---|
+| false alarm (held out) | 5.1% | 5.0% | 4.8% | 4.5% | 4.9% | 6.0% |
+| mean:0.05 | 6.9% / 36 | 14.6% / 40 | 20.5% / 42 | 20.8% / 38 | 90.3% / 23 | 79.7% / 26 |
+| mean:0.1 | 19.4% / 45 | 55.4% / 33 | 76.5% / 25 | 76.8% / 24 | 100.0% / 8 | 100.0% / 7 |
+| mean:0.25 | 99.9% / 6 | 100.0% / 2 | 100.0% / 1 | 100.0% / 1 | 100.0% / 3 | 100.0% / 2 |
+| scale:1.1 | 25.4% / 35.5 | 10.8% / 36 | 24.9% / 39 | 13.7% / 41 | 7.8% / 45 | 9.8% / 38 |
+| scale:1.25 | 100.0% / 6 | 71.5% / 27 | 100.0% / 3 | 37.5% / 36 | 17.6% / 42 | 21.4% / 38 |
+| ramp:0.25 | 98.2% / 46 | 100.0% / 37 | 100.0% / 32 | 100.0% / 31 | 100.0% / 20 | 100.0% / 19 |
+| bimodal:0.9 | 100.0% / 1 | 100.0% / 2 | 99.1% / 10 | 4.3% / 48.5 | 4.2% / 43 | 4.7% / 41.5 |
+
+Window of 1,000 rows:
+
+| Scenario | psi | ks | wasserstein | mean_shift | cusum | ewma |
+|---|---|---|---|---|---|---|
+| false alarm (held out) | 5.6% | 6.1% | 4.7% | 4.7% | 6.8% | 4.7% |
+| mean:0.05 | 26.7% / 36 | 56.0% / 30 | 71.8% / 24 | 73.2% / 23.5 | 99.9% / 19 | 99.0% / 10 |
+| mean:0.1 | 96.7% / 11 | 99.9% / 4 | 100.0% / 2 | 100.0% / 2 | 100.0% / 8 | 100.0% / 3 |
+| mean:0.25 | 100.0% / 1 | 100.0% / 1 | 100.0% / 1 | 100.0% / 1 | 100.0% / 3 | 100.0% / 1 |
+| scale:1.1 | 99.3% / 6 | 44.4% / 34 | 98.5% / 10 | 8.3% / 39 | 4.6% / 49 | 5.1% / 41 |
+| scale:1.25 | 100.0% / 1 | 100.0% / 1 | 100.0% / 1 | 31.5% / 36 | 6.6% / 40 | 11.4% / 31 |
+| ramp:0.25 | 100.0% / 24 | 100.0% / 20 | 100.0% / 17 | 100.0% / 17 | 100.0% / 19 | 100.0% / 13.5 |
+| bimodal:0.9 | 100.0% / 1 | 100.0% / 1 | 100.0% / 1 | 4.2% / 45.5 | 4.9% / 43 | 3.3% / 31 |
+
+Cells are detection probability within 80 windows of the change / median windows to detect. 1,000 streams per cell, reference of 10,000 rows, Monte Carlo standard error at most 1.6%.
+<!-- /results:drift -->
+
+No detector wins everywhere. CUSUM and EWMA are the most reliable on the smallest mean shifts,
+are slower than a single-window test once a shift is large relative to window noise, barely see
+changes of spread and do not see the shape change. PSI is weak on small mean shifts and strong on
+spread and shape.
+
+**The usual PSI cut-offs depend on window size.** The same number is noise at one size and
+insensitive at another:
+
+<!-- results:psi_rule -->
+| Window rows | PSI threshold | Any false alarm in 100 stable windows | Windows flagged after a 0.25 sd mean shift |
+|---|---|---|---|
+| 50 | 0.1 | 100.0% | 94.5% |
+| 50 | 0.25 | 100.0% | 50.2% |
+| 100 | 0.1 | 100.0% | 79.1% |
+| 100 | 0.25 | 60.0% | 11.4% |
+| 200 | 0.1 | 94.1% | 53.3% |
+| 200 | 0.25 | 0.0% | 0.5% |
+| 1,000 | 0.1 | 0.0% | 4.8% |
+| 1,000 | 0.25 | 0.0% | 0.0% |
+<!-- /results:psi_rule -->
+
+**Input drift detectors cannot see concept drift.** Here the inputs never change and the
+relation to the label does; monitoring loss needs labels but is the one that notices.
+
+<!-- results:concept -->
+| True weight on x0 | Detected by PSI on x0 | Detected by CUSUM on loss | Median windows, loss CUSUM |
+|---|---|---|---|
+| 1.2 to 0.9 | 3.7% | 100.0% | 9 |
+| 1.2 to 0.6 | 3.7% | 100.0% | 3 |
+<!-- /results:concept -->
+
+**Calibrating thresholds from one reference sample** (`modelgate.drift.calibrate`). The first
+version ignored the reference's own noise and these measurements showed it:
+
+<!-- results:calibrate_fn -->
+| Detector | Fixed reference (first version) | Resampled reference (current) |
+|---|---|---|
+| psi | 14.0% ± 3.5% | 8.0% ± 2.7% |
+| ks | 8.0% ± 2.7% | 4.0% ± 2.0% |
+| wasserstein | 5.0% ± 2.2% | 3.0% ± 1.7% |
+| mean_shift | 3.0% ± 1.7% | 2.0% ± 1.4% |
+| cusum | 30.0% ± 4.6% | 10.0% ± 3.0% |
+| ewma | 21.0% ± 4.1% | 7.0% ± 2.5% |
+
+100 independent references per cell; target 5%.
+<!-- /results:calibrate_fn -->
+
+Resampling the reference brings the rates much closer to the target, though CUSUM still alarms
+about twice as often as asked. Treat a calibrated threshold as approximate, and check a chart's alarm rate on your
+own stable history.
+
+## Reproduce
+    python -m studies.gate_study
+    python -m studies.sequential_study
+    python -m studies.drift_study --workers 6
+    python -m studies.report          # rewrites the tables above
+
+CI fails if these tables differ from `results/*.json`, checks types and style, runs the tests on
+Python 3.11 and 3.12, and smoke-tests the server. It runs the studies only in `--quick` mode, so
+it shows that they run, not that they reproduce.
 
 ## Limits
-Single process, SQLite, synthetic data, one drift statistic. No serving layer or deployment.
+- Synthetic data only. Real data has correlated rows, seasonality, delayed and biased labels.
+- Rows are assumed independent; repeated users would make every interval too narrow.
+- Testing many candidates on one holdout inflates false passes. Nothing here corrects for that.
+- The online guard assumes labels do not depend on which model served.
+- The sequential guarantee is asymptotic.
+- Slice checks only look for harm in the slices you name, and small slices are skipped.
+- Only standardised logistic regression artifacts; only binary classification.
+- One host, one SQLite file; not load tested. Operator auth is a single shared token.
+- Drift detectors are a library; the service does not schedule them.

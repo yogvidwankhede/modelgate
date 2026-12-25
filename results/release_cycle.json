@@ -2,50 +2,176 @@
  {
   "event": "promoted",
   "version": 1,
-  "auc": 0.6930444543919617,
-  "log_loss": 0.6333557987357451
+  "metrics": {
+   "rows": 20000.0,
+   "auc": 0.6862,
+   "log_loss": 0.6369,
+   "ece": 0.0094
+  },
+  "checks": [
+   {
+    "name": "auc floor",
+    "status": "pass",
+    "estimate": 0.6862,
+    "upper": 0.6935,
+    "margin": 0.55
+   }
+  ]
  },
  {
   "event": "promoted",
   "version": 2,
-  "auc": 0.8156477813274768,
-  "log_loss": 0.5235778658510373
+  "metrics": {
+   "rows": 20000.0,
+   "auc": 0.8019,
+   "log_loss": 0.5396,
+   "ece": 0.0064
+  },
+  "checks": [
+   {
+    "name": "auc",
+    "status": "pass",
+    "estimate": -0.1157,
+    "upper": -0.108,
+    "margin": 0.005
+   },
+   {
+    "name": "log loss",
+    "status": "pass",
+    "estimate": -0.0973,
+    "upper": -0.0907,
+    "margin": 0.005
+   },
+   {
+    "name": "calibration (ECE)",
+    "status": "pass",
+    "estimate": -0.003,
+    "upper": 0.0036,
+    "margin": 0.01
+   },
+   {
+    "name": "slice segment=b",
+    "status": "pass",
+    "estimate": -0.0988,
+    "upper": -0.082,
+    "margin": 0.02
+   },
+   {
+    "name": "slice segment=a",
+    "status": "pass",
+    "estimate": -0.0969,
+    "upper": -0.0896,
+    "margin": 0.02
+   }
+  ]
  },
  {
   "event": "blocked",
   "version": 3,
-  "reason": "AUC 0.6015 is below production 0.8156"
+  "metrics": {
+   "rows": 20000.0,
+   "auc": 0.8039,
+   "log_loss": 0.537,
+   "ece": 0.0057
+  },
+  "checks": [
+   {
+    "name": "auc",
+    "status": "pass",
+    "estimate": -0.002,
+    "upper": 0.0016,
+    "margin": 0.005
+   },
+   {
+    "name": "log loss",
+    "status": "pass",
+    "estimate": -0.0026,
+    "upper": 0.0013,
+    "margin": 0.005
+   },
+   {
+    "name": "calibration (ECE)",
+    "status": "pass",
+    "estimate": -0.0007,
+    "upper": 0.0053,
+    "margin": 0.01
+   },
+   {
+    "name": "slice segment=b",
+    "status": "fail",
+    "estimate": 0.0588,
+    "upper": 0.0741,
+    "margin": 0.02
+   },
+   {
+    "name": "slice segment=a",
+    "status": "pass",
+    "estimate": -0.0183,
+    "upper": -0.0149,
+    "margin": 0.02
+   }
+  ]
+ },
+ {
+  "event": "online_evidence",
+  "status": "aborted",
+  "labels": 500,
+  "log_loss_difference": 0.08527,
+  "lower": 0.04528,
+  "upper": 0.12525,
+  "margin": 0.01
+ },
+ {
+  "event": "online_evidence",
+  "status": "active",
+  "labels": 500,
+  "log_loss_difference": -0.03561,
+  "lower": -0.06662,
+  "upper": -0.00461,
+  "margin": 0.01
+ },
+ {
+  "event": "rollout_promoted",
+  "version": 4
  },
  {
   "event": "drift_check",
   "week": 0,
-  "psi": 0.0023,
-  "level": "stable"
+  "true_shift": 0.0,
+  "psi": 0.0074,
+  "threshold": 0.0153,
+  "alarm": false
  },
  {
   "event": "drift_check",
   "week": 1,
-  "psi": 0.0103,
-  "level": "stable"
+  "true_shift": 0.05,
+  "psi": 0.011,
+  "threshold": 0.0153,
+  "alarm": false
  },
  {
   "event": "drift_check",
   "week": 2,
-  "psi": 0.1552,
-  "level": "moderate"
+  "true_shift": 0.2,
+  "psi": 0.0522,
+  "threshold": 0.0153,
+  "alarm": true
  },
  {
   "event": "drift_check",
   "week": 3,
-  "psi": 0.9453,
-  "level": "major"
- },
- {
-  "event": "retrain_requested",
-  "feature": 0
+  "true_shift": 0.5,
+  "psi": 0.2731,
+  "threshold": 0.0153,
+  "alarm": true
  },
  {
   "event": "rolled_back",
-  "to_version": 1
+  "to_version": 2
+ },
+ {
+  "event": "audit_verified",
+  "entries": 13
  }
 ]

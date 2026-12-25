@@ -1,0 +1,86 @@
+{
+ "data": "synthetic",
+ "numpy": "2.5.5",
+ "scipy": "1.18.1",
+ "python": "3.12.15",
+ "streams": 4000,
+ "horizon_labels": 20000,
+ "look_every": 100,
+ "alpha": 0.025,
+ "min_labels": 500,
+ "max_mc_se": 0.0079,
+ "results": [
+  {
+   "true_log_loss_rise": 0.0,
+   "margin": 0.01,
+   "fixed_z": {
+    "abort_rate": 0.0,
+    "promote_rate": 1.0,
+    "undecided_rate": 0.0,
+    "median_labels_to_abort": null,
+    "median_labels_to_promote": 600.0
+   },
+   "confidence_sequence": {
+    "abort_rate": 0.0,
+    "promote_rate": 1.0,
+    "undecided_rate": 0.0,
+    "median_labels_to_abort": null,
+    "median_labels_to_promote": 1200.0
+   }
+  },
+  {
+   "true_log_loss_rise": 0.01,
+   "margin": 0.01,
+   "fixed_z": {
+    "abort_rate": 0.1845,
+    "promote_rate": 0.1835,
+    "undecided_rate": 0.632,
+    "median_labels_to_abort": 2100.0,
+    "median_labels_to_promote": 2200.0
+   },
+   "confidence_sequence": {
+    "abort_rate": 0.01375,
+    "promote_rate": 0.0145,
+    "undecided_rate": 0.97175,
+    "median_labels_to_abort": 1900.0,
+    "median_labels_to_promote": 4200.0
+   }
+  },
+  {
+   "true_log_loss_rise": 0.02,
+   "margin": 0.01,
+   "fixed_z": {
+    "abort_rate": 0.9975,
+    "promote_rate": 0.0025,
+    "undecided_rate": 0.0,
+    "median_labels_to_abort": 1500.0,
+    "median_labels_to_promote": 550.0
+   },
+   "confidence_sequence": {
+    "abort_rate": 0.999,
+    "promote_rate": 0.00025,
+    "undecided_rate": 0.00075,
+    "median_labels_to_abort": 4300.0,
+    "median_labels_to_promote": 600.0
+   }
+  },
+  {
+   "true_log_loss_rise": 0.04,
+   "margin": 0.01,
+   "fixed_z": {
+    "abort_rate": 1.0,
+    "promote_rate": 0.0,
+    "undecided_rate": 0.0,
+    "median_labels_to_abort": 500.0,
+    "median_labels_to_promote": null
+   },
+   "confidence_sequence": {
+    "abort_rate": 1.0,
+    "promote_rate": 0.0,
+    "undecided_rate": 0.0,
+    "median_labels_to_abort": 1000.0,
+    "median_labels_to_promote": null
+   }
+  }
+ ]
+}

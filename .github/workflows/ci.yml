@@ -1,12 +1,43 @@
 name: ci
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
-      - run: pip install -r requirements.txt
-      - run: python -m unittest discover -s tests -t . -v
-      - run: python -m modelgate.demo
+        with: {python-version: "${{ matrix.python }}"}
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: mypy
+      - run: pytest -q
+      - run: python -m studies.report --check
+      - run: python -m modelgate.demo --out /tmp/release_cycle.json
+      - name: study scripts still run
+        run: |
+          python -m studies.gate_study --quick
+          python -m studies.sequential_study --quick
+          python -m studies.drift_study --quick --workers 2
+      - name: server smoke test
+        run: |
+          export MODELGATE_TOKEN=ci
+          run() { modelgate --root /tmp/registry --actor ci "$@"; }
+          modelgate --root /tmp/registry serve --port 8765 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for _ in $(seq 30); do curl -sf localhost:8765/status && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8765/healthz)" = 503
+          run example /tmp/example
+          run register /tmp/example/champion.json
+          run promote 1 --eval /tmp/example/holdout.npz
+          curl -sf localhost:8765/healthz
+          curl -sf localhost:8765/predict -H 'content-type: application/json' \
+            -d '{"request_id":"r1","features":{"x0":0.4,"x1":-1,"x2":0.2,"x3":0,"x0_if_b":0}}'
+          curl -sf localhost:8765/feedback -H 'content-type: application/json' -d '{"request_id":"r1","label":1}'
+          curl -sf localhost:8765/audit -H "authorization: Bearer $MODELGATE_TOKEN" > /dev/null
