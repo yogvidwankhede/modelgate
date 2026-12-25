@@ -1,16 +1,58 @@
 {
  "data": "synthetic",
- "numpy": "2.5.5",
- "scipy": "1.18.1",
- "python": "3.12.15",
- "population_rows": 2000000,
- "trials": 2000,
- "ece_trials": 400,
- "alpha": 0.025,
- "log_loss_margin": 0.005,
- "auc_margin": 0.005,
- "old_auc_margin": 0.002,
- "ece_margin": 0.01,
+ "environment": {
+  "python": "3.12.15",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "scikit_learn": "1.10.0",
+  "machine": "Darwin arm64"
+ },
+ "config": {
+  "name": "gate_study",
+  "population": {
+   "rows": 2000000,
+   "seed": 0,
+   "champion_noise": 0.2
+  },
+  "sampling": {
+   "seed": 1,
+   "trials": 2000,
+   "targets": [
+    -0.0025,
+    0.0,
+    0.0025,
+    0.005,
+    0.0075,
+    0.01
+   ],
+   "holdout_rows": [
+    1000,
+    5000,
+    20000
+   ]
+  },
+  "gate": {
+   "alpha": 0.025,
+   "log_loss_margin": 0.005,
+   "auc_margin": 0.005,
+   "old_auc_margin": 0.002,
+   "ece_margin": 0.01
+  },
+  "calibration": {
+   "trials": 400,
+   "resamples": 200,
+   "stretches": [
+    1.0,
+    1.1,
+    1.2,
+    1.35
+   ],
+   "holdout_rows": [
+    5000,
+    20000
+   ]
+  }
+ },
  "results": [
   {
    "true_log_loss_rise": -0.0025,

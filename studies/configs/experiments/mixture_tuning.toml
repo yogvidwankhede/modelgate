@@ -1,0 +1,6 @@
+# Does tightening the confidence sequence earlier give faster decisions? (question 3)
+extends = "../sequential_study.toml"
+name = "sequential_n_opt_500"
+
+[monitoring]
+n_opt = 500

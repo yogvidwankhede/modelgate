@@ -1,0 +1,9 @@
+# How do CUSUM slack and EWMA weight trade small shifts against large ones? (question 5)
+extends = "../drift_study.toml"
+name = "drift_chart_parameters"
+
+[variants]
+cusum_k025 = { base = "cusum", slack = 0.25 }
+cusum_k100 = { base = "cusum", slack = 1.0 }
+ewma_w005 = { base = "ewma", weight = 0.05 }
+ewma_w050 = { base = "ewma", weight = 0.5 }

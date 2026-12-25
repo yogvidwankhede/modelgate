@@ -1,0 +1,49 @@
+# Drift detector false alarms and detection delay. All data synthetic.
+name = "drift_study"
+
+[stream]
+reference_rows = 10000
+horizon_windows = 100
+onset_window = 20
+ramp_windows = 50
+
+[detection]
+streams = 1000
+false_alarm_rate = 0.05
+window_rows = [200, 1000]
+detectors = ["psi", "ks", "wasserstein", "mean_shift", "cusum", "ewma"]
+# "kind:size"; kinds are the functions in studies.drift_study.SCENARIOS
+scenarios = ["mean:0.05", "mean:0.1", "mean:0.25", "scale:1.1", "scale:1.25", "ramp:0.25", "bimodal:0.9"]
+
+[variants]  # extra detectors: name = { base = "<detector>", <constructor argument> = value }
+
+[psi_rule]
+window_rows = [50, 100, 200, 1000]
+thresholds = [0.1, 0.25]
+shift = "mean:0.25"
+
+[concept]
+window_rows = 500
+weight_before = 1.2
+weight_after = [0.9, 0.6]
+
+[calibrate_check]
+references = 100
+runs = 200
+window_rows = 500
+
+[seeds]
+null = 1000
+held_out = 200000
+scenario = 400000
+scenario_step = 10000
+psi_null = 700000
+psi_shift = 710000
+concept_null = 0
+concept_shift = 50000
+calibrate = 900000
+
+[quick]
+detection = { streams = 8, window_rows = [500] }
+psi_rule = { window_rows = [100] }
+calibrate_check = { references = 4, runs = 50 }

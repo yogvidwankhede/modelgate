@@ -1,13 +1,40 @@
 {
  "data": "synthetic",
- "numpy": "2.5.5",
- "scipy": "1.18.1",
- "python": "3.12.15",
- "streams": 4000,
- "horizon_labels": 20000,
- "look_every": 100,
- "alpha": 0.025,
- "min_labels": 500,
+ "environment": {
+  "python": "3.12.15",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "scikit_learn": "1.10.0",
+  "machine": "Darwin arm64"
+ },
+ "config": {
+  "name": "sequential_study",
+  "population": {
+   "rows": 2000000,
+   "seed": 0,
+   "champion_noise": 0.2
+  },
+  "monitoring": {
+   "seed": 2,
+   "streams": 4000,
+   "horizon_labels": 20000,
+   "look_every": 100,
+   "min_labels": 500,
+   "alpha": 0.025,
+   "margin": 0.01,
+   "n_opt": 2000,
+   "targets": [
+    0.0,
+    0.01,
+    0.02,
+    0.04
+   ],
+   "bounds": [
+    "fixed_z",
+    "confidence_sequence"
+   ]
+  }
+ },
  "max_mc_se": 0.0079,
  "results": [
   {
