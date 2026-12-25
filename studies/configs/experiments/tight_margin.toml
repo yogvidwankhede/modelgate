@@ -1,0 +1,8 @@
+# The gate study under a 0.002 margin. Re-analyses the saved run; nothing is sampled again:
+#   python -m studies.gate_study --config studies/configs/experiments/tight_margin.toml \
+#       --resummarise --out var/tight_margin
+extends = "../gate_study.toml"
+
+[gate]
+log_loss_margin = 0.002
+auc_margin = 0.002

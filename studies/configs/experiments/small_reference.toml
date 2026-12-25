@@ -1,0 +1,6 @@
+# Do calibrated thresholds still hold with a 1,000-row reference? (docs/RESEARCH.md, question 4)
+extends = "../drift_study.toml"
+name = "drift_small_reference"
+
+[stream]
+reference_rows = 1000

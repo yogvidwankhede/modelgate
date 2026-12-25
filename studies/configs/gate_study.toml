@@ -1,0 +1,31 @@
+# Offline gate operating characteristics. All data synthetic.
+name = "gate_study"
+
+[population]
+rows = 2_000_000
+seed = 0
+champion_noise = 0.2
+
+[sampling]
+seed = 1
+trials = 2000
+targets = [-0.0025, 0.0, 0.0025, 0.005, 0.0075, 0.01]  # true log-loss rise of each candidate
+holdout_rows = [1000, 5000, 20000]
+
+[gate]
+alpha = 0.025
+log_loss_margin = 0.005
+auc_margin = 0.005
+old_auc_margin = 0.002  # the point-estimate rule this project used before
+ece_margin = 0.01
+
+[calibration]
+trials = 400
+resamples = 200
+stretches = [1.0, 1.1, 1.2, 1.35]
+holdout_rows = [5000, 20000]
+
+[quick]
+population = { rows = 200_000 }
+sampling = { trials = 30 }
+calibration = { trials = 20 }

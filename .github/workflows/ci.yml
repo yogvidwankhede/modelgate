@@ -24,6 +24,14 @@ jobs:
           python -m studies.gate_study --quick
           python -m studies.sequential_study --quick
           python -m studies.drift_study --quick --workers 2
+          for config in studies/configs/experiments/*.toml; do
+            case "$(basename "$config")" in
+              small_reference.toml|chart_parameters.toml) study=drift_study ;;
+              early_looks.toml|mixture_tuning.toml) study=sequential_study ;;
+              *) study=gate_study ;;
+            esac
+            python -m "studies.$study" --config "$config" --quick --workers 2
+          done
       - name: server smoke test
         run: |
           export MODELGATE_TOKEN=ci

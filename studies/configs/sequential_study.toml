@@ -1,0 +1,23 @@
+# Error rates of a canary guard that is checked repeatedly. All data synthetic.
+name = "sequential_study"
+
+[population]
+rows = 2_000_000
+seed = 0
+champion_noise = 0.2
+
+[monitoring]
+seed = 2
+streams = 4000
+horizon_labels = 20000
+look_every = 100
+min_labels = 500
+alpha = 0.025
+margin = 0.01
+n_opt = 2000  # where the confidence sequence is tightest
+targets = [0.0, 0.01, 0.02, 0.04]  # true log-loss rise of each challenger
+bounds = ["fixed_z", "confidence_sequence"]  # names in studies.sequential_study.BOUNDS
+
+[quick]
+population = { rows = 200_000 }
+monitoring = { streams = 50 }

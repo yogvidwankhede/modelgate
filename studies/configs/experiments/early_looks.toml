@@ -1,0 +1,8 @@
+# How early can the canary guard start deciding before its asymptotics break? (question 3)
+extends = "../sequential_study.toml"
+name = "sequential_early_looks"
+
+[monitoring]
+min_labels = 30
+look_every = 10
+horizon_labels = 2000

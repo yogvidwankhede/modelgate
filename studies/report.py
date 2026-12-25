@@ -31,7 +31,8 @@ def gates():
              pct(r["pass_rate"]["interval_auc_and_log_loss"])] for r in d["results"]]
     head = ["True log-loss rise", "Holdout rows", "Point estimate (old rule)", "Interval, log loss",
             "Interval, log loss + AUC"]
-    note = (f"Share of {d['trials']:,} sampled holdouts that passed. Margin {d['log_loss_margin']}; "
+    note = (f"Share of {d['config']['sampling']['trials']:,} sampled holdouts that passed. "
+            f"Margin {d['config']['gate']['log_loss_margin']}; "
             f"Monte Carlo standard error at most "
             f"{pct(max(r['max_mc_se'] for r in d['results']))}.")
     return table(head, rows) + "\n\n" + note
@@ -41,7 +42,8 @@ def calibration():
     d = load("gate_study")
     rows = [[r["logit_stretch"], f"{r['true_ece_rise']:+.4f}", f"{r['holdout_rows']:,}", pct(r["pass_rate"])]
             for r in d["calibration"]]
-    note = (f"{d['ece_trials']} holdouts per row; margin {d['ece_margin']}; "
+    settings = d["config"]
+    note = (f"{settings['calibration']['trials']} holdouts per row; margin {settings['gate']['ece_margin']}; "
             f"Monte Carlo standard error at most {pct(d['calibration'][0]['max_mc_se'])}.")
     return table(["Logit stretch", "True ECE rise", "Holdout rows", "Passed"], rows) + "\n\n" + note
 
@@ -58,8 +60,9 @@ def sequential():
                          *("-" if m is None else f"{m:,.0f}" for m in med)])
     head = ["True rise", "Bound", "Aborted", "Promoted", "Undecided", "Median labels to abort",
             "Median labels to promote"]
-    note = (f"{d['streams']:,} streams of up to {d['horizon_labels']:,} labels, checked every "
-            f"{d['look_every']} from {d['min_labels']}. Margin {d['results'][0]['margin']}. "
+    m = d["config"]["monitoring"]
+    note = (f"{m['streams']:,} streams of up to {m['horizon_labels']:,} labels, checked every "
+            f"{m['look_every']} from {m['min_labels']}. Margin {m['margin']}. "
             f"Monte Carlo standard error at most {pct(d['max_mc_se'])}.")
     return table(head, rows) + "\n\n" + note
 
@@ -78,10 +81,11 @@ def drift():
                 cells.append(pct(r["detected"]) + ("" if delay is None else f" / {delay:g}"))
             rows.append([scenario, *cells])
         out.append(f"Window of {block['window_rows']:,} rows:\n\n" + table(["Scenario", *names], rows))
-    onset = d["onset_window"]
-    note = (f"Cells are detection probability within {d['horizon_windows'] - onset} windows of the change / "
-            f"median windows to detect. {d['streams']:,} streams per cell, reference of "
-            f"{d['reference_rows']:,} rows, Monte Carlo standard error at most "
+    stream, detection = d["config"]["stream"], d["config"]["detection"]
+    after = stream["horizon_windows"] - stream["onset_window"]
+    note = (f"Cells are detection probability within {after} windows of the change / median windows "
+            f"to detect. {detection['streams']:,} streams per cell, reference of "
+            f"{stream['reference_rows']:,} rows, Monte Carlo standard error at most "
             f"{pct(d['max_mc_se'])}.")
     return "\n\n".join(out) + "\n\n" + note
 

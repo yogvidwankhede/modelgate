@@ -198,14 +198,21 @@ about twice as often as asked. Treat a calibrated threshold as approximate, and 
 own stable history.
 
 ## Reproduce
-    python -m studies.gate_study
-    python -m studies.sequential_study
-    python -m studies.drift_study --workers 6
-    python -m studies.report          # rewrites the tables above
+    ./reproduce.sh               # environment, tests, then every committed result (tens of minutes)
+    ./reproduce.sh sequential    # or one of: gate, sequential, drift, demo
 
-CI fails if these tables differ from `results/*.json`, checks types and style, runs the tests on
-Python 3.11 and 3.12, and smoke-tests the server. It runs the studies only in `--quick` mode, so
-it shows that they run, not that they reproduce.
+Seeds and sizes are in [studies/configs](studies/configs), per-trial outcomes in `results/raw/`,
+and the versions used in `requirements-lock.txt`. To regenerate the committed files instead of
+comparing against them, run `python -m studies.gate_study` (likewise `sequential_study` and
+`drift_study --workers 6`) and then `python -m studies.report`.
+
+CI checks types and style, runs the tests on Python 3.11 and 3.12, checks that these tables
+follow from `results/*.json` and those from the raw files, and smoke-tests the server. It runs
+the studies only in `--quick` mode; the full comparison is the manual `reproduce` workflow.
+
+## Carry the research on
+[docs/RESEARCH.md](docs/RESEARCH.md) lists open questions, experiments that are ready to run and
+have not been, and where to plug in a new detector, decision rule or sequential bound.
 
 ## Limits
 - Synthetic data only. Real data has correlated rows, seasonality, delayed and biased labels.
