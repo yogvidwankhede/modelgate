@@ -2,11 +2,12 @@ import json
 
 import pytest
 
-from studies import drift_study, gate_study, sequential_study
+from studies import drift_study, gate_study, real_data_study, sequential_study
 from studies.common import CONFIGS, RESULTS, load_config, load_raw
 from studies.reproduce import differences
 
-MODULES = {"gate_study": gate_study, "sequential_study": sequential_study, "drift_study": drift_study}
+MODULES = {"gate_study": gate_study, "sequential_study": sequential_study, "drift_study": drift_study,
+           "real_data_study": real_data_study}
 
 
 @pytest.mark.parametrize("name", sorted(MODULES))

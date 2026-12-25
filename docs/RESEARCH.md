@@ -31,7 +31,7 @@ and gate studies take tens of minutes.
 | Your own data | build an `EvalSet` and `LinearModel`, save with `to_bytes()` | CLI and gates |
 
 A new detector or rule also needs a column in `studies/report.py` if it should appear in the
-README; the report reads only the three committed studies.
+README; the report reads only the committed studies in `results/`.
 
 ## Ready to run
 | Experiment | Command (add `--out var/exp`) | What would answer the question |
@@ -47,7 +47,9 @@ In the tight-margin run, the old rule's thresholds are unchanged except the log-
 ## Open questions
 
 ### 1. What happens when rows are not independent?
-Every interval assumes independent rows. With repeated users the standard errors are too small
+Every interval assumes independent rows. On the Electricity stream the
+whole-day standard error of the log-loss difference is several times the per-row one (README,
+"On a real stream"). With repeated users the standard errors are too small
 and false passes should rise. *Experiment:* in `gate_study.population`, give rows a cluster id
 with a shared noise term and sample whole clusters; measure the pass rate at the margin as the
 intra-cluster correlation grows. Then add a cluster bootstrap or cluster-robust variance as a
@@ -88,7 +90,11 @@ The online guard sees labels immediately and for every request. Simulate delay, 
 that depends on the score, and measure how abort time and error rates move. *Needs code in the
 sequential study.*
 
-### 9. Do the synthetic findings hold on real data?
-Nothing here has been run on real data. A public dataset with a time order would let you check
-calibrated false-alarm rates on the stable stretches and the gates on temporal holdouts. Choose
-one whose licence allows it, keep it out of the repository, and record where it came from.
+### 9. What separates dependence from change over time on real data?
+`studies/real_data_study.py` finds that intervals which behave on shuffled rows are exceeded far
+more often in time order. To split the causes: vary the block length from a day to several weeks;
+shuffle whole weeks instead of rows; vary `holdout_rows` and `champion_lag` (config changes, use
+`--out var/exp`). For drift, refresh the reference on a schedule and measure whether alarms then
+line up with rises in loss. *Block length, week shuffles and reference refresh need code.* A
+second dataset with a time order would show whether any of this is particular to electricity
+prices.

@@ -1,5 +1,10 @@
 name: reproduce
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      studies:
+        description: "Studies to reproduce, space separated (empty = all)"
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -10,4 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: PYTHON=python ./reproduce.sh
+      - run: ./reproduce.sh $STUDIES
+        env:
+          PYTHON: python
+          STUDIES: ${{ inputs.studies }}

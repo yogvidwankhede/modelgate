@@ -1,0 +1,220 @@
+{
+ "data": "real: Electricity (Elec2), OpenML dataset 151",
+ "environment": {
+  "python": "3.12.15",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "scikit_learn": "1.10.0",
+  "machine": "Darwin arm64"
+ },
+ "config": {
+  "name": "real_data_study",
+  "replay": {
+   "train_rows": 2688,
+   "champion_lag": 1344,
+   "holdout_rows": 1344,
+   "future_rows": 1344,
+   "step_rows": 336,
+   "shuffles": 5,
+   "seed": 0
+  },
+  "gate": {
+   "alpha": 0.025,
+   "log_loss_margin": 0.005,
+   "old_auc_margin": 0.002,
+   "bootstrap_resamples": 1000
+  },
+  "drift": {
+   "window_rows": 336,
+   "signals": [
+    "score",
+    "nswdemand"
+   ],
+   "false_alarm_rate": 0.05,
+   "calibration_runs": 200,
+   "shuffles": 40
+  }
+ },
+ "rows": 45312,
+ "label_same_as_previous_row": 0.8533027300214076,
+ "decisions": [
+  {
+   "order": "real",
+   "rule": "old_point_estimate",
+   "replays": 115,
+   "passed": 64,
+   "passed_then_regressed": 0.171875,
+   "blocked_then_fine": 0.5490196078431373
+  },
+  {
+   "order": "real",
+   "rule": "interval_log_loss",
+   "replays": 115,
+   "passed": 63,
+   "passed_then_regressed": 0.14285714285714285,
+   "blocked_then_fine": 0.5192307692307693
+  },
+  {
+   "order": "real",
+   "rule": "day_block_log_loss",
+   "replays": 115,
+   "passed": 45,
+   "passed_then_regressed": 0.15555555555555556,
+   "blocked_then_fine": 0.6142857142857143
+  },
+  {
+   "order": "real",
+   "rule": "full_gate",
+   "replays": 115,
+   "passed": 31,
+   "passed_then_regressed": 0.16129032258064516,
+   "blocked_then_fine": 0.6547619047619048
+  },
+  {
+   "order": "shuffled",
+   "rule": "old_point_estimate",
+   "replays": 575,
+   "passed": 462,
+   "passed_then_regressed": 0.03896103896103896,
+   "blocked_then_fine": 0.8938053097345132
+  },
+  {
+   "order": "shuffled",
+   "rule": "interval_log_loss",
+   "replays": 575,
+   "passed": 367,
+   "passed_then_regressed": 0.027247956403269755,
+   "blocked_then_fine": 0.9038461538461539
+  },
+  {
+   "order": "shuffled",
+   "rule": "day_block_log_loss",
+   "replays": 575,
+   "passed": 367,
+   "passed_then_regressed": 0.02997275204359673,
+   "blocked_then_fine": 0.9086538461538461
+  },
+  {
+   "order": "shuffled",
+   "rule": "full_gate",
+   "replays": 575,
+   "passed": 58,
+   "passed_then_regressed": 0.0,
+   "blocked_then_fine": 0.941972920696325
+  }
+ ],
+ "intervals": [
+  {
+   "order": "real",
+   "share_of_replays_regressed": 0.2956521739130435,
+   "median_day_block_over_iid_se": 3.432818561339349,
+   "future_above_iid_upper_bound": 0.40869565217391307,
+   "future_above_day_block_upper_bound": 0.23478260869565218
+  },
+  {
+   "order": "shuffled",
+   "share_of_replays_regressed": 0.05217391304347826,
+   "median_day_block_over_iid_se": 0.9922912101893118,
+   "future_above_iid_upper_bound": 0.10434782608695652,
+   "future_above_day_block_upper_bound": 0.11304347826086956
+  }
+ ],
+ "monitoring": [
+  {
+   "signal": "score",
+   "detector": "psi",
+   "windows": 126,
+   "first_alarm_window": 1,
+   "share_of_windows_alarming": 1.0,
+   "shuffled_streams_with_any_alarm": 0.1
+  },
+  {
+   "signal": "score",
+   "detector": "ks",
+   "windows": 126,
+   "first_alarm_window": 2,
+   "share_of_windows_alarming": 0.9920634920634921,
+   "shuffled_streams_with_any_alarm": 0.05
+  },
+  {
+   "signal": "score",
+   "detector": "wasserstein",
+   "windows": 126,
+   "first_alarm_window": 2,
+   "share_of_windows_alarming": 0.9206349206349206,
+   "shuffled_streams_with_any_alarm": 0.025
+  },
+  {
+   "signal": "score",
+   "detector": "mean_shift",
+   "windows": 126,
+   "first_alarm_window": 4,
+   "share_of_windows_alarming": 0.746031746031746,
+   "shuffled_streams_with_any_alarm": 0.05
+  },
+  {
+   "signal": "score",
+   "detector": "cusum",
+   "windows": 126,
+   "first_alarm_window": 5,
+   "share_of_windows_alarming": 0.9682539682539683,
+   "shuffled_streams_with_any_alarm": 0.125
+  },
+  {
+   "signal": "score",
+   "detector": "ewma",
+   "windows": 126,
+   "first_alarm_window": 4,
+   "share_of_windows_alarming": 0.9444444444444444,
+   "shuffled_streams_with_any_alarm": 0.1
+  },
+  {
+   "signal": "nswdemand",
+   "detector": "psi",
+   "windows": 126,
+   "first_alarm_window": 1,
+   "share_of_windows_alarming": 0.9126984126984127,
+   "shuffled_streams_with_any_alarm": 0.05
+  },
+  {
+   "signal": "nswdemand",
+   "detector": "ks",
+   "windows": 126,
+   "first_alarm_window": 1,
+   "share_of_windows_alarming": 0.8888888888888888,
+   "shuffled_streams_with_any_alarm": 0.1
+  },
+  {
+   "signal": "nswdemand",
+   "detector": "wasserstein",
+   "windows": 126,
+   "first_alarm_window": 1,
+   "share_of_windows_alarming": 0.7698412698412699,
+   "shuffled_streams_with_any_alarm": 0.05
+  },
+  {
+   "signal": "nswdemand",
+   "detector": "mean_shift",
+   "windows": 126,
+   "first_alarm_window": 1,
+   "share_of_windows_alarming": 0.7380952380952381,
+   "shuffled_streams_with_any_alarm": 0.05
+  },
+  {
+   "signal": "nswdemand",
+   "detector": "cusum",
+   "windows": 126,
+   "first_alarm_window": 3,
+   "share_of_windows_alarming": 0.9761904761904762,
+   "shuffled_streams_with_any_alarm": 0.125
+  },
+  {
+   "signal": "nswdemand",
+   "detector": "ewma",
+   "windows": 126,
+   "first_alarm_window": 2,
+   "share_of_windows_alarming": 0.9285714285714286,
+   "shuffled_streams_with_any_alarm": 0.1
+  }
+ ]
+}

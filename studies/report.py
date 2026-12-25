@@ -119,7 +119,49 @@ def calibrate_fn():
     return table(head, rows) + "\n\n" + note
 
 
-SECTIONS = {"gates": gates, "calibration": calibration, "sequential": sequential, "drift": drift,
+def real_gates():
+    d = load("real_data_study")
+    names = {"old_point_estimate": "point estimate (old rule)", "interval_log_loss": "interval, log loss",
+             "day_block_log_loss": "interval, log loss, whole days", "full_gate": "full gate"}
+    rows = [[r["order"], names[r["rule"]], f"{r['passed']} of {r['replays']}",
+             "-" if r["passed_then_regressed"] is None else pct(r["passed_then_regressed"]),
+             "-" if r["blocked_then_fine"] is None else pct(r["blocked_then_fine"])]
+            for r in d["decisions"]]
+    head = ["Row order", "Rule", "Passed", "Passed, then regressed", "Blocked, then fine"]
+    base = {r["order"]: pct(r["share_of_replays_regressed"]) for r in d["intervals"]}
+    note = (f"\"Regressed\" means the candidate's log loss over the following four weeks was worse than "
+            f"the champion's by more than {d['config']['gate']['log_loss_margin']}. Across all replays, "
+            f"whatever the gate said, that happened in {base['real']} (real order) and "
+            f"{base['shuffled']} (shuffled).")
+    return table(head, rows) + "\n\n" + note
+
+
+def real_intervals():
+    d = load("real_data_study")
+    rows = [[r["order"], f"{r['median_day_block_over_iid_se']:.2f}",
+             pct(r["future_above_iid_upper_bound"]), pct(r["future_above_day_block_upper_bound"])]
+            for r in d["intervals"]]
+    head = ["Row order", "Whole-day / per-row standard error (median)",
+            "Next weeks above per-row upper bound", "Above whole-day upper bound"]
+    return table(head, rows)
+
+
+def real_drift():
+    d = load("real_data_study")
+    rows = [[r["signal"], r["detector"], r["first_alarm_window"] or "-",
+             pct(r["share_of_windows_alarming"]), pct(r["shuffled_streams_with_any_alarm"])]
+            for r in d["monitoring"]]
+    settings = d["config"]["drift"]
+    head = ["Signal", "Detector", "First alarm (week)", "Weeks over threshold, real order",
+            "Shuffled streams with any alarm"]
+    note = (f"{d['monitoring'][0]['windows']} weekly windows; thresholds calibrated for a "
+            f"{pct(settings['false_alarm_rate'])} chance of any alarm over all of them; "
+            f"{settings['shuffles']} shuffled streams.")
+    return table(head, rows) + "\n\n" + note
+
+
+SECTIONS = {"real_gates": real_gates, "real_intervals": real_intervals, "real_drift": real_drift,
+            "gates": gates, "calibration": calibration, "sequential": sequential, "drift": drift,
             "psi_rule": psi_rule, "concept": concept, "calibrate_fn": calibrate_fn}
 
 
