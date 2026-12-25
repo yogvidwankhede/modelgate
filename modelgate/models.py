@@ -9,6 +9,7 @@ from __future__ import annotations
 import io
 import json
 from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
 
@@ -100,8 +101,9 @@ class EvalSet:
 
     def to_bytes(self) -> bytes:
         buf = io.BytesIO()
-        arrays = {f"slice:{k}": v for k, v in self.slices.items()}
-        np.savez(buf, features=np.array(self.features), x=self.x, y=self.y, **arrays)
+        arrays: dict[str, Any] = {f"slice:{k}": v for k, v in self.slices.items()}
+        arrays.update(features=np.array(self.features), x=self.x, y=self.y)
+        np.savez(buf, **arrays)
         return buf.getvalue()
 
     @classmethod

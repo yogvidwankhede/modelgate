@@ -61,9 +61,9 @@ def create_app(
 
         return handler
 
-    for error, status in [(Conflict, 409), (GateFailed, 412), (Corrupt, 500), (RegistryError, 409),
+    for error, code in [(Conflict, 409), (GateFailed, 412), (Corrupt, 500), (RegistryError, 409),
                           (KeyError, 404), (ValueError, 422)]:
-        app.add_exception_handler(error, failure(status))
+        app.add_exception_handler(error, failure(code))
 
     @app.get("/healthz")
     def healthz() -> dict[str, object]:
