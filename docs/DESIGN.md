@@ -73,6 +73,10 @@ asymptotic, hence `min_labels`.
 The pairing assumes labels do not depend on which model served. Where predictions change
 outcomes (ranking, fraud blocking) compare the served arms instead; that is not implemented.
 
+## Where the intervals do not hold
+Every gate assumes independent rows. On the one real time series tried, the per-row standard
+error is several times too small (README, "On a real stream"). The gate has not been changed.
+
 ## Concurrency
 State changes run inside `BEGIN IMMEDIATE`, which SQLite serialises across threads and
 processes. Gates take seconds, so they run outside the lock, and the result is applied only if

@@ -10,4 +10,5 @@ if [ ! -x .venv/bin/python ]; then
 fi
 .venv/bin/python -m pytest -q
 .venv/bin/python -m studies.report --check
+.venv/bin/python -m studies.figure --check
 .venv/bin/python -m studies.reproduce "$@"

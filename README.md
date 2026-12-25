@@ -2,20 +2,44 @@
 
 [![ci](https://github.com/yogvidwankhede/modelgate/actions/workflows/ci.yml/badge.svg)](https://github.com/yogvidwankhede/modelgate/actions/workflows/ci.yml)
 
-A small model registry and release controller for binary classifiers that treats "is the new
-model safe to ship?" as a statistics question.
+A model registry and release controller for binary classifiers that treats "is the new model
+safe to ship?" as a statistics question: confidence-bound promotion gates, shadow and canary
+rollout over HTTP, a concurrency-safe SQLite registry with a hash-chained audit log, and six drift
+detectors with measured error rates.
 
-- **Promotion gates** with paired confidence bounds on AUC (DeLong), log loss, calibration and
-  per-slice harm. A holdout too small to decide blocks the release.
-- **Shadow and canary rollout** over HTTP, guarded by a confidence sequence that can be checked
-  after every label.
-- **Concurrency-safe registry** on SQLite: content-addressed JSON artifacts, compare-and-swap
-  promotion, guarded rollback, hash-chained audit log.
-- **Six drift detectors** with measured false-alarm rates and detection delays.
+A study project, not run in production, built from established methods.
 
-It is a study project. It has not run in production, its methods are established ones, and every
-number below comes from seeded simulations on **synthetic data**, except the section
-[On a real stream](#on-a-real-stream), which replays one public dataset.
+## Results in 30 seconds
+<!-- results:headline -->
+| Data | Question | Result |
+|---|---|---|
+| Synthetic | A candidate exactly at the harm margin gets promoted (1,000 / 5,000 rows) | old point-estimate rule 31.0% / 13.1%; interval gate 1.9% / 2.1% |
+| Synthetic | The price: an equally good candidate passes on 1,000 rows | old rule 71.8%; interval gate 23.8% |
+| Synthetic | A borderline canary, watched continuously, gets a (wrong) verdict | fixed-sample bound 36.8%; confidence sequence 2.8% |
+| Real | A candidate that passed still regresses over the next four weeks | 14% to 17% in time order; 0% to 4% on shuffled rows |
+| Real | Standard error treating whole days as independent, against per row | 3.4 times larger in time order; 1.0 shuffled |
+
+Real data is one public stream (Electricity, 1996 to 1998), with overlapping replays. The last two rows say the gates' intervals are too narrow on data like that.
+<!-- /results:headline -->
+
+![Pass rate of the old point-estimate rule and the interval gate against the candidate's true degradation](docs/gates.svg)
+
+## Architecture
+```mermaid
+flowchart LR
+    op([Operator]) --> cli[CLI]
+    op --> api[HTTP service]
+    client([Client]) -->|predict, feedback| api
+    cli --> router[Rollout router<br/>shadow and canary]
+    api --> router
+    router -->|paired loss per label| guard[Confidence sequence<br/>abort or allow]
+    cli --> registry[Registry<br/>compare-and-swap]
+    router --> registry
+    registry --> gates[Promotion gates<br/>AUC, log loss, ECE, slices]
+    registry --> db[(SQLite WAL<br/>versions, audit chain)]
+    registry --> blobs[(Content-addressed<br/>JSON artifacts)]
+```
+Drift detectors are a separate library; the service does not call them.
 
 ## Quickstart
     python -m venv .venv && . .venv/bin/activate
@@ -276,6 +300,7 @@ is not a reason to act.
     ./reproduce.sh               # environment, tests, then every committed result (tens of minutes)
     ./reproduce.sh sequential    # or one of: gate, sequential, drift, real_data, demo
 
+`python -m studies.figure` redraws the figure.
 Seeds and sizes are in [studies/configs](studies/configs), per-trial outcomes in `results/raw/`,
 and the versions used in `requirements-lock.txt`. The
 real-data study downloads the Electricity file (about 3 MB, listed by OpenML as "Public") into
@@ -288,8 +313,10 @@ follow from `results/*.json` and those from the raw files, and smoke-tests the s
 the studies only in `--quick` mode; the full comparison is the manual `reproduce` workflow.
 
 ## Carry the research on
-[docs/RESEARCH.md](docs/RESEARCH.md) lists open questions, experiments that are ready to run and
-have not been, and where to plug in a new detector, decision rule or sequential bound.
+[docs/RESEARCH.md](docs/RESEARCH.md) has the results of five follow-up experiments (small
+reference samples, chart settings, earlier looks, mixture tuning, a tighter margin), the open
+questions, and where to plug in a new detector, decision rule or sequential bound. The
+experiments are committed with their raw trials; `./reproduce.sh` does not re-run them.
 
 ## Limits
 - One real dataset, old and normalised; everything else is synthetic. Delayed and biased labels

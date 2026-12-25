@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 340" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Pass rate of the old point-estimate rule and the interval gate">
+<rect width="860" height="340" rx="8" fill="#fcfcfb"/>
+<text x="52" y="28" font-size="16" fill="#1a1a19" text-anchor="start" font-weight="600">How often each rule passes a candidate (synthetic data)</text>
+<rect x="52" y="43" width="16" height="3" rx="1.5" fill="#eb6834"/>
+<text x="74" y="49" font-size="12" fill="#1a1a19" text-anchor="start" font-weight="normal">point estimate (old rule)</text>
+<rect x="242" y="43" width="16" height="3" rx="1.5" fill="#2a78d6"/>
+<text x="264" y="49" font-size="12" fill="#1a1a19" text-anchor="start" font-weight="normal">interval gate</text>
+<text x="432" y="49" font-size="12" fill="#62615d" text-anchor="start" font-weight="normal">dashed: the margin, 0.005 (passing here or right of it is wrong)</text>
+<text x="172" y="86" font-size="13" fill="#1a1a19" text-anchor="middle" font-weight="600">1,000 holdout rows</text>
+<line x1="52" x2="292" y1="280" y2="280" stroke="#e4e3df"/>
+<text x="44" y="284" font-size="12" fill="#62615d" text-anchor="end" font-weight="normal">0%</text>
+<line x1="52" x2="292" y1="235" y2="235" stroke="#e4e3df"/>
+<text x="44" y="239" font-size="12" fill="#62615d" text-anchor="end" font-weight="normal">25%</text>
+<line x1="52" x2="292" y1="190" y2="190" stroke="#e4e3df"/>
+<text x="44" y="194" font-size="12" fill="#62615d" text-anchor="end" font-weight="normal">50%</text>
+<line x1="52" x2="292" y1="145" y2="145" stroke="#e4e3df"/>
+<text x="44" y="149" font-size="12" fill="#62615d" text-anchor="end" font-weight="normal">75%</text>
+<line x1="52" x2="292" y1="100" y2="100" stroke="#e4e3df"/>
+<text x="44" y="104" font-size="12" fill="#62615d" text-anchor="end" font-weight="normal">100%</text>
+<line x1="196" x2="196" y1="100" y2="280" stroke="#62615d" stroke-dasharray="4 3"/>
+<text x="100" y="298" font-size="12" fill="#62615d" text-anchor="middle" font-weight="normal">0</text>
+<text x="196" y="298" font-size="12" fill="#62615d" text-anchor="middle" font-weight="normal">0.005</text>
+<text x="292" y="298" font-size="12" fill="#62615d" text-anchor="middle" font-weight="normal">0.01</text>
+<polyline points="52.0,113.0 100.0,150.8 148.0,191.3 196.0,224.2 244.0,247.9 292.0,262.9" fill="none" stroke="#eb6834" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="52.0" cy="113.0" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise -0.0025, passed 92.8%</title></circle>
+<circle cx="100.0" cy="150.8" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise 0, passed 71.8%</title></circle>
+<circle cx="148.0" cy="191.3" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise 0.0025, passed 49.3%</title></circle>
+<circle cx="196.0" cy="224.2" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise 0.005, passed 31.0%</title></circle>
+<circle cx="244.0" cy="247.9" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise 0.0075, passed 17.8%</title></circle>
+<circle cx="292.0" cy="262.9" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise 0.01, passed 9.5%</title></circle>
+<polyline points="52.0,160.1 100.0,237.2 148.0,266.6 196.0,276.5 244.0,279.0 292.0,279.9" fill="none" stroke="#2a78d6" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="52.0" cy="160.1" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise -0.0025, passed 66.6%</title></circle>
+<circle cx="100.0" cy="237.2" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise 0, passed 23.8%</title></circle>
+<circle cx="148.0" cy="266.6" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise 0.0025, passed 7.4%</title></circle>
+<circle cx="196.0" cy="276.5" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise 0.005, passed 1.9%</title></circle>
+<circle cx="244.0" cy="279.0" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise 0.0075, passed 0.5%</title></circle>
+<circle cx="292.0" cy="279.9" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise 0.01, passed 0.1%</title></circle>
+<text x="442" y="86" font-size="13" fill="#1a1a19" text-anchor="middle" font-weight="600">5,000 holdout rows</text>
+<line x1="322" x2="562" y1="280" y2="280" stroke="#e4e3df"/>
+<line x1="322" x2="562" y1="235" y2="235" stroke="#e4e3df"/>
+<line x1="322" x2="562" y1="190" y2="190" stroke="#e4e3df"/>
+<line x1="322" x2="562" y1="145" y2="145" stroke="#e4e3df"/>
+<line x1="322" x2="562" y1="100" y2="100" stroke="#e4e3df"/>
+<line x1="466" x2="466" y1="100" y2="280" stroke="#62615d" stroke-dasharray="4 3"/>
+<text x="370" y="298" font-size="12" fill="#62615d" text-anchor="middle" font-weight="normal">0</text>
+<text x="466" y="298" font-size="12" fill="#62615d" text-anchor="middle" font-weight="normal">0.005</text>
+<text x="562" y="298" font-size="12" fill="#62615d" text-anchor="middle" font-weight="normal">0.01</text>
+<polyline points="322.0,100.0 370.0,115.4 418.0,195.1 466.0,256.4 514.0,274.2 562.0,279.1" fill="none" stroke="#eb6834" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="322.0" cy="100.0" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise -0.0025, passed 100.0%</title></circle>
+<circle cx="370.0" cy="115.4" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise 0, passed 91.5%</title></circle>
+<circle cx="418.0" cy="195.1" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise 0.0025, passed 47.1%</title></circle>
+<circle cx="466.0" cy="256.4" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise 0.005, passed 13.1%</title></circle>
+<circle cx="514.0" cy="274.2" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise 0.0075, passed 3.2%</title></circle>
+<circle cx="562.0" cy="279.1" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise 0.01, passed 0.5%</title></circle>
+<polyline points="322.0,100.0 370.0,130.2 418.0,237.6 466.0,276.1 514.0,279.6 562.0,280.0" fill="none" stroke="#2a78d6" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="322.0" cy="100.0" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise -0.0025, passed 100.0%</title></circle>
+<circle cx="370.0" cy="130.2" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise 0, passed 83.2%</title></circle>
+<circle cx="418.0" cy="237.6" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise 0.0025, passed 23.5%</title></circle>
+<circle cx="466.0" cy="276.1" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise 0.005, passed 2.1%</title></circle>
+<circle cx="514.0" cy="279.6" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise 0.0075, passed 0.2%</title></circle>
+<circle cx="562.0" cy="280.0" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise 0.01, passed 0.0%</title></circle>
+<text x="712" y="86" font-size="13" fill="#1a1a19" text-anchor="middle" font-weight="600">20,000 holdout rows</text>
+<line x1="592" x2="832" y1="280" y2="280" stroke="#e4e3df"/>
+<line x1="592" x2="832" y1="235" y2="235" stroke="#e4e3df"/>
+<line x1="592" x2="832" y1="190" y2="190" stroke="#e4e3df"/>
+<line x1="592" x2="832" y1="145" y2="145" stroke="#e4e3df"/>
+<line x1="592" x2="832" y1="100" y2="100" stroke="#e4e3df"/>
+<line x1="736" x2="736" y1="100" y2="280" stroke="#62615d" stroke-dasharray="4 3"/>
+<text x="640" y="298" font-size="12" fill="#62615d" text-anchor="middle" font-weight="normal">0</text>
+<text x="736" y="298" font-size="12" fill="#62615d" text-anchor="middle" font-weight="normal">0.005</text>
+<text x="832" y="298" font-size="12" fill="#62615d" text-anchor="middle" font-weight="normal">0.01</text>
+<polyline points="592.0,100.0 640.0,100.2 688.0,197.4 736.0,278.1 784.0,279.9 832.0,280.0" fill="none" stroke="#eb6834" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="592.0" cy="100.0" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise -0.0025, passed 100.0%</title></circle>
+<circle cx="640.0" cy="100.2" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise 0, passed 99.9%</title></circle>
+<circle cx="688.0" cy="197.4" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise 0.0025, passed 45.9%</title></circle>
+<circle cx="736.0" cy="278.1" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise 0.005, passed 1.1%</title></circle>
+<circle cx="784.0" cy="279.9" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise 0.0075, passed 0.1%</title></circle>
+<circle cx="832.0" cy="280.0" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>point estimate (old rule): rise 0.01, passed 0.0%</title></circle>
+<polyline points="592.0,100.0 640.0,100.0 688.0,150.5 736.0,276.2 784.0,279.9 832.0,280.0" fill="none" stroke="#2a78d6" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="592.0" cy="100.0" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise -0.0025, passed 100.0%</title></circle>
+<circle cx="640.0" cy="100.0" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise 0, passed 100.0%</title></circle>
+<circle cx="688.0" cy="150.5" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise 0.0025, passed 72.0%</title></circle>
+<circle cx="736.0" cy="276.2" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise 0.005, passed 2.1%</title></circle>
+<circle cx="784.0" cy="279.9" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise 0.0075, passed 0.1%</title></circle>
+<circle cx="832.0" cy="280.0" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>interval gate: rise 0.01, passed 0.0%</title></circle>
+<text x="430" y="326" font-size="12" fill="#62615d" text-anchor="middle" font-weight="normal">candidate's true rise in log loss over the champion</text>
+</svg>
