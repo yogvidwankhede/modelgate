@@ -74,8 +74,16 @@ The pairing assumes labels do not depend on which model served. Where prediction
 outcomes (ranking, fraud blocking) compare the served arms instead; that is not implemented.
 
 ## Where the intervals do not hold
-Every gate assumes independent rows. On the one real time series tried, the per-row standard
-error is several times too small (README, "On a real stream"). The gate has not been changed.
+By default every gate assumes independent rows. On the one real time series tried, the per-row
+standard error is several times too small (README, "On a real stream").
+
+`GatePolicy.block_rows` (CLI `--block-rows`) replaces it for holdouts whose rows are in time
+order: log loss, slices and AUC (through DeLong's influence values) use the variance of the
+circular block bootstrap, computed exactly, with a Student t quantile; the ECE bootstrap
+resamples whole blocks. "auto" picks the length by Politis and White. It handles dependence
+between neighbouring rows, not a process that changes after the holdout, and on the real stream
+it did not reach the target set for it ([study](RESEARCH.md#intervals-for-dependent-rows)). The
+online guard is unchanged and still assumes independent labels.
 
 ## Concurrency
 State changes run inside `BEGIN IMMEDIATE`, which SQLite serialises across threads and

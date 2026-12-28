@@ -56,4 +56,4 @@ it is not fixed. Replays overlap, so these rates get no confidence intervals.
 results do not change. No new data is downloaded.
 
 ## Deviations
-None yet.
+None. The results are in docs/RESEARCH.md.

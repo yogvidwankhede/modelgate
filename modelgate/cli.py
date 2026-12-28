@@ -29,6 +29,15 @@ def write_example(directory: Path) -> dict[str, str]:
     return {name: str(path) for name, (path, _) in files.items()}
 
 
+def block_rows(text: str) -> int | str:
+    if text == "auto":
+        return text
+    value = int(text)
+    if value < 0:
+        raise argparse.ArgumentTypeError("must be 0 or more, or auto")
+    return value
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="modelgate")
     parser.add_argument("--root", default="var/registry", help="registry directory")
@@ -41,6 +50,8 @@ def main(argv: list[str] | None = None) -> int:
         p = sub.add_parser(name)
         p.add_argument("version", type=int)
         p.add_argument("--eval", type=Path, required=True, help="EvalSet .npz")
+        p.add_argument("--block-rows", type=block_rows, default=0,
+                       help='rows in time order: block length for the intervals, or "auto"')
     sub.add_parser("canary").add_argument("fraction", type=float)
     sub.add_parser("advance")
     sub.add_parser("abort").add_argument("reason")
@@ -66,17 +77,18 @@ def main(argv: list[str] | None = None) -> int:
             out = {"version": registry.register(LinearModel.from_bytes(args.model.read_bytes()), actor)}
         elif args.command in ("check", "promote", "shadow"):
             data = EvalSet.from_bytes(args.eval.read_bytes())
+            gates = GatePolicy(block_rows=args.block_rows)
             if args.command == "check":
-                champion, report = registry.check(args.version, data, GatePolicy())
+                champion, report = registry.check(args.version, data, gates)
                 out = {"champion": champion, "passed": report.passed, "metrics": report.metrics,
                        "failures": report.failures()}
                 print(json.dumps(out, indent=1))
                 return 0 if report.passed else 2
             if args.command == "promote":
-                report = registry.promote(args.version, data, actor=actor)
+                report = registry.promote(args.version, data, gates, actor=actor)
                 out = {"production": args.version, "metrics": report.metrics}
             else:
-                out = {"rollout": router.start(args.version, data, actor=actor)}
+                out = {"rollout": router.start(args.version, data, gates, actor=actor)}
         elif args.command == "canary":
             router.set_fraction(args.fraction, actor)
             out = router.status()
