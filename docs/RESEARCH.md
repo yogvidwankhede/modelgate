@@ -130,16 +130,66 @@ candidate at twice the margin slower, so the default of 2,000 stays.
 A margin of 0.002 is expensive: even on 20,000 rows the interval gate turns away about a third
 of equally good candidates. The old rule keeps passing candidates above the margin.
 
+## Intervals for dependent rows
+`studies/interval_study.py`, following [the plan](INTERVALS_PLAN.md) committed before it ran.
+Data: synthetic for coverage, the real Electricity stream for confirmation.
+
+<!-- results:interval_coverage -->
+| Correlation (rho) | per_row | block_24 | block_48 | block_96 | block_336 | auto |
+|---|---|---|---|---|---|---|
+| 0 | 97.3% | 97.5% | 97.5% | 97.5% | 98.6% | 97.3% |
+| 0.5 | 96.5% | 97.3% | 97.3% | 97.5% | 98.5% | 96.9% |
+| 0.9 | 90.3% | 96.9% | 97.5% | 97.7% | 98.7% | 96.2% |
+| 0.97 | 80.6% | 94.5% | 96.7% | 97.5% | 98.8% | 95.6% |
+| 0.995 | 67.7% | 79.8% | 86.8% | 92.8% | 99.1% | 88.0% |
+| width at 0, against per row | 1.00 | 1.01 | 1.02 | 1.04 | 1.29 | 1.00 |
+
+Share of 4,000 holdouts whose log-loss upper bound was at or above the true difference; nominal 97.5%. Chosen by the plan's rule: block_336.
+<!-- /results:interval_coverage -->
+
+<!-- results:interval_real -->
+| Row order | Method | Next weeks above bound | Passed | Passed, then regressed | Width against per row |
+|---|---|---|---|---|---|
+| real | per_row | 40.9% | 63 of 115 | 14.3% | 1.00 |
+| real | block_24 | 28.7% | 49 of 115 | 16.3% | 2.80 |
+| real | block_48 | 24.3% | 46 of 115 | 15.2% | 3.34 |
+| real | block_96 | 20.0% | 36 of 115 | 11.1% | 4.00 |
+| real | block_336 | 12.2% | 27 of 115 | 7.4% | 5.41 |
+| real | auto | 23.5% | 42 of 115 | 14.3% | 3.51 |
+| real | chosen_times_sqrt2 | 3.5% | 14 of 115 | 0.0% | 7.65 |
+| shuffled | per_row | 10.4% | 367 of 575 | 2.7% | 1.00 |
+| shuffled | block_24 | 10.8% | 365 of 575 | 2.7% | 1.01 |
+| shuffled | block_48 | 11.5% | 360 of 575 | 3.3% | 1.02 |
+| shuffled | block_96 | 10.6% | 344 of 575 | 3.5% | 1.05 |
+| shuffled | block_336 | 6.6% | 267 of 575 | 2.6% | 1.32 |
+| shuffled | auto | 10.6% | 365 of 575 | 2.5% | 1.00 |
+| shuffled | chosen_times_sqrt2 | 2.4% | 139 of 575 | 0.0% | 1.86 |
+
+Primary method block_336: 12.2% above the bound (target at most 12%) and 7.4% of passes regressed (target at most 5%), so by the plan's criteria the problem is not fixed.
+<!-- /results:interval_real -->
+
+What this shows, and what it does not:
+
+- Per-row intervals are fine at rho = 0 and badly short at high correlation. A one-week block
+  holds coverage on every stationary stream tried, at about 1.3 times the width when rows are in
+  fact independent.
+- The selection rule rewarded the highest worst-case coverage, so it picked a method that
+  over-covers (above 98% where 97.5% was asked). A rule aiming closest to 97.5% would have picked
+  shorter blocks, which did worse on the real stream. The rule was not changed afterwards.
+- With 1,344 rows, a 336-row block leaves about three degrees of freedom. Much of the extra width
+  is the t quantile paying for that.
+- Scaling the bound by sqrt(2), a prediction bound for an equal-length next window, met both
+  targets on the real stream (3.5% and 0.0%). It was declared secondary, passes only 14 of 115
+  replays, and rests on one dataset, so it is a lead to test elsewhere and is not a gate option.
+- A bound computed inside the holdout cannot see a change that happens afterwards.
+
 ## Open questions
 
-### 1. What happens when rows are not independent?
-Every interval assumes independent rows. On the Electricity stream the
-whole-day standard error of the log-loss difference is several times the per-row one (README,
-"On a real stream"). With repeated users the standard errors are too small
-and false passes should rise. *Experiment:* in `gate_study.population`, give rows a cluster id
-with a shared noise term and sample whole clusters; measure the pass rate at the margin as the
-intra-cluster correlation grows. Then add a cluster bootstrap or cluster-robust variance as a
-second rule and compare. *Needs code.*
+### 1. What happens when rows are clustered?
+Dependence in time is measured above. Repeated users are a different case: rows of one user move
+together wherever they fall in the file. *Experiment:* in `gate_study.population`, give rows a
+cluster id with a shared noise term and sample whole clusters; measure the pass rate at the
+margin as the intra-cluster correlation grows, then add a cluster-robust variance. *Needs code.*
 
 ### 2. How fast does reusing a holdout inflate false passes?
 Try `k` candidates that are each exactly at the margin on one holdout and count how often any
@@ -176,10 +226,8 @@ that depends on the score, and measure how abort time and error rates move. *Nee
 sequential study.*
 
 ### 9. What separates dependence from change over time on real data?
-`studies/real_data_study.py` finds that intervals which behave on shuffled rows are exceeded far
-more often in time order. To split the causes: vary the block length from a day to several weeks;
+One-week blocks remove most of the excess misses on Electricity, not all. To split what is left:
 shuffle whole weeks instead of rows; vary `holdout_rows` and `champion_lag` (config changes, use
-`--out var/exp`). For drift, refresh the reference on a schedule and measure whether alarms then
-line up with rises in loss. *Block length, week shuffles and reference refresh need code.* A
-second dataset with a time order would show whether any of this is particular to electricity
-prices.
+`--out var/exp`) so more blocks fit in a holdout; test the sqrt(2) prediction bound on a second
+dataset with a time order. For drift, refresh the reference on a schedule and measure whether
+alarms then line up with rises in loss. *Week shuffles and reference refresh need code.*

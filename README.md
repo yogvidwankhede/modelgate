@@ -18,8 +18,9 @@ A study project, not run in production, built from established methods.
 | Synthetic | A borderline canary, watched continuously, gets a (wrong) verdict | fixed-sample bound 36.8%; confidence sequence 2.8% |
 | Real | A candidate that passed still regresses over the next four weeks | 14% to 17% in time order; 0% to 4% on shuffled rows |
 | Real | Standard error treating whole days as independent, against per row | 3.4 times larger in time order; 1.0 shuffled |
+| Real | Next four weeks worse than the log-loss upper bound (about 8% if order did not matter) | per row 40.9%; optional one-week blocks 12.2% |
 
-Real data is one public stream (Electricity, 1996 to 1998), with overlapping replays. The last two rows say the gates' intervals are too narrow on data like that.
+Real data is one public stream (Electricity, 1996 to 1998), with overlapping replays. The last three rows say the default intervals are too narrow on data like that, and that widening them for dependence helps without closing the gap.
 <!-- /results:headline -->
 
 ![Pass rate of the old point-estimate rule and the interval gate against the candidate's true degradation](docs/gates.svg)
@@ -268,6 +269,16 @@ bound about 8% of the time, not 2.5%. In time order they stay above it far more 
 even with whole-day errors: days are not independent either, or the process changes, and this
 study does not separate the two.
 
+**Widening the intervals.** `--block-rows` (rows must be in time order) swaps the per-row
+variance for a circular block bootstrap in every paired check. The candidates, the rule for
+choosing among them and the bar for calling the problem fixed were
+[written down first](docs/INTERVALS_PLAN.md). On synthetic data with correlated rows, per-row
+coverage of a 97.5% bound falls to 80.6% and one-week blocks (336 rows) hold 98.8%. On this
+stream one-week blocks cut the next-window misses from 40.9% to 12.2% and the share of passes
+that regressed from 14.3% to 7.4%, with intervals about five times wider and 27 passes instead
+of 63. The bar was at most 12% and at most 5%, so **it is not fixed**
+([full tables](docs/RESEARCH.md#intervals-for-dependent-rows)). The default is unchanged.
+
 **Drift detectors on the same stream.** A model and the thresholds are fitted on the first
 eight weeks and then left alone.
 
@@ -298,7 +309,7 @@ is not a reason to act.
 
 ## Reproduce
     ./reproduce.sh               # environment, tests, then every committed result (tens of minutes)
-    ./reproduce.sh sequential    # or one of: gate, sequential, drift, real_data, demo
+    ./reproduce.sh sequential    # or one of: gate, sequential, drift, real_data, interval, demo
 
 `python -m studies.figure` redraws the figure.
 Seeds and sizes are in [studies/configs](studies/configs), per-trial outcomes in `results/raw/`,
@@ -321,8 +332,9 @@ experiments are committed with their raw trials; `./reproduce.sh` does not re-ru
 ## Limits
 - One real dataset, old and normalised; everything else is synthetic. Delayed and biased labels
   are not studied.
-- The gates assume independent rows. Where rows move together their intervals are too narrow, as
-  the real stream shows; the whole-day errors there are measured but are not an option in the gate.
+- By default the gates assume independent rows. Where rows move together their intervals are too
+  narrow, as the real stream shows. `--block-rows` widens them for dependence between neighbouring
+  rows; it does not cover a process that changes after the holdout.
 - Testing many candidates on one holdout inflates false passes. Nothing here corrects for that.
 - The online guard assumes labels do not depend on which model served.
 - The sequential guarantee is asymptotic.

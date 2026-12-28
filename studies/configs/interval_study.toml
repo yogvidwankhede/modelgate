@@ -1,0 +1,26 @@
+# Which interval holds up when neighbouring rows are not independent?
+# The candidates and the selection rule are fixed in docs/INTERVALS_PLAN.md.
+name = "interval_study"
+
+[synthetic]
+rows = 1344          # one holdout: 28 days of 48 rows
+trials = 4000
+rhos = [0.0, 0.5, 0.9, 0.97, 0.995]
+selection_rhos = [0.5, 0.9, 0.97]
+population_rows = 4000000
+seed = 0
+
+[methods]            # name = block length; 0 is the per-row interval, "auto" is Politis-White
+per_row = 0
+block_24 = 24
+block_48 = 48
+block_96 = 96
+block_336 = 336
+auto = "auto"
+
+[gate]
+alpha = 0.025
+log_loss_margin = 0.005
+
+[quick]
+synthetic = { trials = 50, population_rows = 100000 }

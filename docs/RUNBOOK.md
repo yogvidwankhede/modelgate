@@ -28,7 +28,9 @@ its artifact verifies.
 1. Export the model as `modelgate.linear/v1` JSON (`LinearModel.to_bytes`) and the holdout as
    `.npz` (`EvalSet.to_bytes`). The holdout must not have been used in training.
 2. `modelgate register model.json`
-3. `modelgate check VERSION --eval holdout.npz` (changes nothing)
+3. `modelgate check VERSION --eval holdout.npz` (changes nothing). If the holdout is in time
+   order and neighbouring rows are alike, add `--block-rows N` (one natural cycle of rows, such
+   as a week) to this and the next step
 4. `modelgate shadow VERSION --eval holdout.npz`
 5. Watch `modelgate status`. When errors stay at 0: `modelgate canary 0.05`, then raise it.
 6. When `promotable` is true: `modelgate advance`.

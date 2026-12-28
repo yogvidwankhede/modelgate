@@ -10,9 +10,21 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 import numpy as np
+from scipy.stats import norm
+from scipy.stats import t as student_t
 
 from .models import EvalSet, LinearModel
-from .stats import Interval, delong, ece, ece_delta_interval, log_losses, mean_interval, normal_interval
+from .stats import (
+    Interval,
+    block_length,
+    delong,
+    ece,
+    ece_delta_interval,
+    log_losses,
+    mean_interval,
+    normal_interval,
+    standard_error,
+)
 
 PASS, FAIL, INCONCLUSIVE, SKIPPED = "pass", "fail", "inconclusive", "skipped"
 
@@ -28,6 +40,9 @@ class GatePolicy:
     min_rows: int = 1000
     min_first_auc: float = 0.55  # floor for the first model, which has no champion to compare with
     bootstrap_resamples: int = 1000
+    # 0 treats holdout rows as independent. A row count or "auto" requires rows in time order and
+    # widens the paired checks for dependence between neighbouring rows (circular block bootstrap).
+    block_rows: int | str = 0
 
 
 @dataclass(frozen=True)
@@ -76,23 +91,30 @@ def _slice_checks(data: EvalSet, diff: np.ndarray, policy: GatePolicy) -> list[C
                 checks.append(Check(name, SKIPPED, float(diff[mask].mean()), -np.inf, np.inf,
                                     policy.slice_log_loss_margin, int(mask.sum())))
             else:
-                groups.append((name, diff[mask]))
+                groups.append((name, mask))
     if not groups:
         return checks
     margin = policy.slice_log_loss_margin
+    tests = []  # (p-value, -statistic, name, estimate, standard error, degrees of freedom, rows)
+    for name, mask in groups:
+        d = diff[mask]
+        estimate = float(d.mean())
+        if policy.block_rows == 0:
+            se, df = standard_error(d)
+        else:  # rows of a slice are not consecutive, so use their pull on the mean over all rows
+            pull = np.where(mask, diff - estimate, 0.0) / mask.mean()
+            se, df = standard_error(pull, policy.block_rows)
+        excess = estimate - margin
+        z = float(excess / se) if se > 0 else float(np.sign(excess) * np.inf)
+        p = float(student_t.sf(z, df) if np.isfinite(df) else norm.sf(z))
+        tests.append((p, -z, name, estimate, se, df, len(d)))
 
-    def z(d: np.ndarray) -> float:
-        se = d.std(ddof=1) / np.sqrt(len(d))
-        excess = d.mean() - margin
-        return float(excess / se) if se > 0 else float(np.sign(excess) * np.inf)
-
-    ordered = sorted(groups, key=lambda g: -z(g[1]))
     still_rejecting = True
-    for rank, (name, d) in enumerate(ordered):
-        ci = mean_interval(d, policy.alpha / (len(ordered) - rank))
+    for rank, (_, _, name, estimate, se, df, rows) in enumerate(sorted(tests)):
+        ci = normal_interval(estimate, se, policy.alpha / (len(tests) - rank), df)
         still_rejecting = still_rejecting and ci.lower > margin
         checks.append(Check(name, FAIL if still_rejecting else PASS, ci.estimate, ci.lower, ci.upper,
-                            margin, len(d)))
+                            margin, rows))
     return checks
 
 
@@ -124,13 +146,19 @@ def evaluate(
     drop = float(both.auc[0] - both.auc[1])
     var = float(both.cov[0, 0] + both.cov[1, 1] - 2 * both.cov[0, 1])
     diff = log_losses(y, p_new) - log_losses(y, p_old)
+    if policy.block_rows == 0:
+        auc_interval = normal_interval(drop, np.sqrt(max(var, 0.0)), policy.alpha)
+    else:
+        se, df = standard_error(both.influence[0] - both.influence[1], policy.block_rows)
+        auc_interval = normal_interval(drop, se, policy.alpha, df)
     checks = [
-        _non_inferiority("auc", normal_interval(drop, np.sqrt(max(var, 0.0)), policy.alpha),
-                         policy.auc_margin, len(y)),
-        _non_inferiority("log loss", mean_interval(diff, policy.alpha), policy.log_loss_margin, len(y)),
+        _non_inferiority("auc", auc_interval, policy.auc_margin, len(y)),
+        _non_inferiority("log loss", mean_interval(diff, policy.alpha, policy.block_rows),
+                         policy.log_loss_margin, len(y)),
     ]
     if policy.bootstrap_resamples:
-        ci = ece_delta_interval(y, p_new, p_old, policy.alpha, policy.bootstrap_resamples)
+        block = 0 if policy.block_rows == 0 else block_length(diff, policy.block_rows)
+        ci = ece_delta_interval(y, p_new, p_old, policy.alpha, policy.bootstrap_resamples, block=block)
         checks.append(_non_inferiority("calibration (ECE)", ci, policy.ece_margin, len(y)))
     checks += _slice_checks(data, diff, policy)
     passed = all(c.status in (PASS, SKIPPED) for c in checks)

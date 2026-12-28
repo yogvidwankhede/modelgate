@@ -134,6 +134,11 @@ def headline():
     passed = [r for r in real["decisions"] if r["order"] == "real"]
     control = [r for r in real["decisions"] if r["order"] == "shuffled"]
     spread = {r["order"]: r["median_day_block_over_iid_se"] for r in real["intervals"]}
+    blocked = {r["method"]: r["next_window_above_bound"]
+               for r in load("interval_study")["real"] if r["order"] == "real"}
+
+    def above(method):
+        return pct(blocked[method])
 
     def span(rows):
         values = [100 * r["passed_then_regressed"] for r in rows]
@@ -154,9 +159,12 @@ def headline():
          f"{span(passed)} in time order; {span(control)} on shuffled rows"],
         ["Real", "Standard error treating whole days as independent, against per row",
          f"{spread['real']:.1f} times larger in time order; {spread['shuffled']:.1f} shuffled"],
+        ["Real", "Next four weeks worse than the log-loss upper bound (about 8% if order did not matter)",
+         f"per row {above('per_row')}; optional one-week blocks {above('block_336')}"],
     ]
     note = ("Real data is one public stream (Electricity, 1996 to 1998), with overlapping replays. "
-            "The last two rows say the gates' intervals are too narrow on data like that.")
+            "The last three rows say the default intervals are too narrow on data like that, and that "
+            "widening them for dependence helps without closing the gap.")
     return table(["Data", "Question", "Result"], rows) + "\n\n" + note
 
 
@@ -198,6 +206,36 @@ def real_drift():
     note = (f"{d['monitoring'][0]['windows']} weekly windows; thresholds calibrated for a "
             f"{pct(settings['false_alarm_rate'])} chance of any alarm over all of them; "
             f"{settings['shuffles']} shuffled streams.")
+    return table(head, rows) + "\n\n" + note
+
+
+def interval_coverage():
+    d = load("interval_study")
+    names = list(d["config"]["methods"])
+    cells = {(r["rho"], r["method"]): r for r in d["synthetic"]}
+    rows = []
+    for rho in d["config"]["synthetic"]["rhos"]:
+        rows.append([f"{rho:g}", *(pct(cells[rho, n]["coverage"]) for n in names)])
+    base = cells[0.0, "per_row"]["median_half_width"]
+    rows.append(["width at 0, against per row",
+                 *(f"{cells[0.0, n]['median_half_width'] / base:.2f}" for n in names)])
+    note = (f"Share of {d['config']['synthetic']['trials']:,} holdouts whose log-loss upper bound was at or "
+            f"above the true difference; nominal 97.5%. Chosen by the plan's rule: {d['chosen']}.")
+    return table(["Correlation (rho)", *names], rows) + "\n\n" + note
+
+
+def interval_real():
+    d = load("interval_study")
+    rows = [[r["order"], r["method"], pct(r["next_window_above_bound"]), f"{r['passed']} of {r['replays']}",
+             "-" if r["passed_then_regressed"] is None else pct(r["passed_then_regressed"]),
+             f"{r['median_half_width_over_per_row']:.2f}"] for r in d["real"]]
+    head = ["Row order", "Method", "Next weeks above bound", "Passed", "Passed, then regressed",
+            "Width against per row"]
+    primary = next(r for r in d["real"] if r["order"] == "real" and r["method"] == d["chosen"])
+    note = (f"Primary method {d['chosen']}: {pct(primary['next_window_above_bound'])} above the bound "
+            f"(target at most 12%) and {pct(primary['passed_then_regressed'])} of passes regressed "
+            f"(target at most 5%), so by the plan's criteria the problem is "
+            f"{'fixed' if d['problem_fixed'] else 'not fixed'}.")
     return table(head, rows) + "\n\n" + note
 
 
@@ -275,7 +313,7 @@ def exp_margin():
 
 SECTIONS = {
     "exp_reference": exp_reference, "exp_charts": exp_charts, "exp_sequential": exp_sequential,
-    "exp_margin": exp_margin,
+    "exp_margin": exp_margin, "interval_coverage": interval_coverage, "interval_real": interval_real,
     "headline": headline, "real_gates": real_gates, "real_intervals": real_intervals,
     "real_drift": real_drift, "gates": gates, "calibration": calibration, "sequential": sequential,
     "drift": drift, "psi_rule": psi_rule, "concept": concept, "calibrate_fn": calibrate_fn,
